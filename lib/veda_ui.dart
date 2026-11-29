@@ -34,6 +34,7 @@ export 'src/vedafolk_visits.dart';
 export 'src/group_metrics.dart';
 export 'src/hud_bars.dart' show HudBar;
 export 'src/heart_pulse_icon.dart';
+export 'src/jar_fill.dart';
 export 'src/json_store.dart';
 export 'src/link_bridge.dart';
 export 'src/link_section.dart';
