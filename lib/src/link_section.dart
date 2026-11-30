@@ -8,6 +8,7 @@ import 'app_colors.dart';
 import 'common.dart';
 import 'app_glyphs.dart';
 import 'link_bridge.dart';
+import 'released_apps.dart';
 import 'theme.dart';
 import 'veda_link.dart';
 
@@ -207,7 +208,11 @@ class _LinkSectionState extends State<LinkSection> {
         if (widget.link != null) widget.link!,
       ]),
       builder: (context, _) {
-        final others = bridge.others.toList();
+        // only apps that are out in the store are named
+        final others = [
+          for (final a in bridge.others)
+            if (appShown(a.id)) a,
+        ];
         final installed = [
           for (final a in others)
             if (_installed(a)) a,
@@ -222,7 +227,7 @@ class _LinkSectionState extends State<LinkSection> {
         if (_open == null && statusKnown) _open = attention != null;
         final canFold = installed.isNotEmpty;
         final open = !canFold || (_open ?? true);
-        final n = bridge.linkedCount;
+        final n = others.where(bridge.isLinked).length;
         // folded, the line still says if something needs attention
         final label = open
             ? 'Hide the apps'
@@ -322,7 +327,7 @@ class _LinkSectionState extends State<LinkSection> {
                 ],
                 // Véda Cycle shares nothing, so it has no switch and no feed:
                 // it is listed only so the person can see it is not part of this.
-                if (bridge.self != LinkApp.cycle)
+                if (bridge.self != LinkApp.cycle && appShown(LinkApp.cycle.id))
                   ProfileRow(
                     key: const Key('linkCycleRow'),
                     iconWidget: LinkSection._iconFor(

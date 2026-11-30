@@ -7,6 +7,8 @@
 // ([leading]) and what adding or editing a product opens; the shelf only
 // shows what it is given.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
@@ -88,104 +90,113 @@ class _ShelfTabState extends State<ShelfTab> {
           // the shelf itself scrolls when there are many products; the button
           // below stays anchored
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(top: 18, bottom: 12),
-              children: [
-                for (final w in widget.leading) ...[
-                  w,
-                  const SizedBox(height: 14),
-                ],
-                if (active.isEmpty)
-                  EmptyNote(
-                    icon: PhosphorIconsThin.drop,
-                    text: widget.emptyText,
-                  )
-                else ...[
-                  Center(
-                    child: ShelfRings(
-                      items: active,
-                      soonCount: widget.soonCount,
-                      today: widget.today ?? DateTime.now(),
-                      onEdit: widget.onEdit,
-                      sky: widget.sky,
-                      fireflies: widget.fireflies,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (low.isNotEmpty) ...[
-                    _RunningLowCard(items: low),
-                    const SizedBox(height: 12),
+            child: LayoutBuilder(
+              builder: (context, room) => ListView(
+                padding: const EdgeInsets.only(top: 18, bottom: 12),
+                children: [
+                  for (final w in widget.leading) ...[
+                    w,
+                    const SizedBox(height: 14),
                   ],
-                  CardBox(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < active.length; i++) ...[
-                          if (i > 0) Divider(height: 1, color: colors.divider),
-                          _ItemRow(
-                            item: active[i],
-                            detail: widget.detail(active[i]),
-                            onTap: () => widget.onEdit(active[i]),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-                if (stopped.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  InkWell(
-                    onTap: () => setState(() => _showStopped = !_showStopped),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            PhosphorIconsThin.archive,
-                            size: 18,
-                            color: colors.textMuted,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Stopped (${stopped.length})',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            _showStopped
-                                ? PhosphorIconsThin.caretUp
-                                : PhosphorIconsThin.caretDown,
-                            size: 16,
-                            color: colors.textMuted,
-                          ),
-                        ],
+                  if (active.isEmpty)
+                    EmptyNote(
+                      icon: PhosphorIconsThin.drop,
+                      text: widget.emptyText,
+                    )
+                  else ...[
+                    // on a short screen the rings draw smaller, so the first
+                    // products still show under them
+                    _FitRings(
+                      maxHeight: math.max(200, room.maxHeight - 250),
+                      width: room.maxWidth,
+                      child: Center(
+                        child: ShelfRings(
+                          items: active,
+                          soonCount: widget.soonCount,
+                          today: widget.today ?? DateTime.now(),
+                          onEdit: widget.onEdit,
+                          sky: widget.sky,
+                          fireflies: widget.fireflies,
+                        ),
                       ),
                     ),
-                  ),
-                  if (_showStopped)
+                    const SizedBox(height: 12),
+                    if (low.isNotEmpty) ...[
+                      _RunningLowCard(items: low),
+                      const SizedBox(height: 12),
+                    ],
                     CardBox(
                       padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
                       child: Column(
                         children: [
-                          for (var i = 0; i < stopped.length; i++) ...[
+                          for (var i = 0; i < active.length; i++) ...[
                             if (i > 0)
                               Divider(height: 1, color: colors.divider),
                             _ItemRow(
-                              item: stopped[i],
-                              detail: widget.detail(stopped[i]),
-                              onTap: () => widget.onEdit(stopped[i]),
+                              item: active[i],
+                              detail: widget.detail(active[i]),
+                              onTap: () => widget.onEdit(active[i]),
                             ),
                           ],
                         ],
                       ),
                     ),
+                  ],
+                  if (stopped.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    InkWell(
+                      onTap: () => setState(() => _showStopped = !_showStopped),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Icon(
+                              PhosphorIconsThin.archive,
+                              size: 18,
+                              color: colors.textMuted,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Stopped (${stopped.length})',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              _showStopped
+                                  ? PhosphorIconsThin.caretUp
+                                  : PhosphorIconsThin.caretDown,
+                              size: 16,
+                              color: colors.textMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_showStopped)
+                      CardBox(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < stopped.length; i++) ...[
+                              if (i > 0)
+                                Divider(height: 1, color: colors.divider),
+                              _ItemRow(
+                                item: stopped[i],
+                                detail: widget.detail(stopped[i]),
+                                onTap: () => widget.onEdit(stopped[i]),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -194,6 +205,28 @@ class _ShelfTabState extends State<ShelfTab> {
       ),
     );
   }
+}
+
+/// The shelf rings at their own size, or scaled down to [maxHeight].
+class _FitRings extends StatelessWidget {
+  const _FitRings({
+    required this.maxHeight,
+    required this.width,
+    required this.child,
+  });
+
+  final double maxHeight;
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: maxHeight),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(width: width, child: child),
+    ),
+  );
 }
 
 /// The products the person has marked as running low: their own note, shown

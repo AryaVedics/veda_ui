@@ -65,6 +65,7 @@ export 'src/metric_info.dart' show MetricInfo, metricInfoByKey, metricInfoList;
 export 'src/metric_ghost.dart' show GhostMetricChart;
 export 'src/metric_views.dart';
 export 'src/profile_sections.dart';
+export 'src/released_apps.dart';
 export 'src/restore_inbox.dart';
 export 'src/score_ring.dart';
 export 'src/shelf_glyph.dart';
