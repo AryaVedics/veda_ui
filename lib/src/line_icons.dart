@@ -29,6 +29,7 @@ enum VedaIcon {
   sleep,
   lifestyle,
   kitchen,
+  pantry,
   curio,
   hair,
   garden,
@@ -59,6 +60,7 @@ VedaIcon? vedaIconForApp(String id) => switch (id) {
   'sleep' => VedaIcon.sleep,
   'lifestyle' => VedaIcon.lifestyle,
   'kitchen' => VedaIcon.kitchen,
+  'pantry' => VedaIcon.pantry,
   'curio' => VedaIcon.curio,
   'hair' => VedaIcon.hair,
   'garden' => VedaIcon.garden,
@@ -213,6 +215,8 @@ class _Pen {
         _lifestyle();
       case VedaIcon.kitchen:
         _kitchen();
+      case VedaIcon.pantry:
+        _pantry();
       case VedaIcon.curio:
         _curio();
       case VedaIcon.hair:
@@ -417,6 +421,24 @@ class _Pen {
         ..moveTo(15, 8.5)
         ..cubicTo(14, 7, 16, 6, 15, 4.8),
     );
+  }
+
+  /// Pantry: a tall jar and a short one, lidded, standing on a shelf.
+  void _pantry() {
+    shape(
+      Path()..addRRect(
+        RRect.fromLTRBR(4, 7.5, 12.5, 19, const Radius.circular(2.4)),
+      ),
+    );
+    line(5.5, 5.2, 11, 5.2);
+    shape(
+      Path()..addRRect(
+        RRect.fromLTRBR(14.5, 11.5, 20.5, 19, const Radius.circular(2)),
+      ),
+    );
+    line(15.6, 9.4, 19.4, 9.4);
+    line(5.8, 13, 10.7, 13);
+    line(2.5, 21, 21.5, 21);
   }
 
   /// Curio: a capsule, tilted, its two halves meeting in the middle.

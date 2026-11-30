@@ -18,6 +18,12 @@
         <package android:name="com.aryavedics.allergy" />
         <package android:name="com.aryavedics.curio" />
         <package android:name="com.aryavedics.kitchen" />
+        <package android:name="com.aryavedics.pantry" />
+        <package android:name="com.aryavedics.beauty" />
+        <package android:name="com.aryavedics.smile" />
+        <package android:name="com.aryavedics.pets" />
+        <package android:name="com.aryavedics.eyes" />
+        <package android:name="com.aryavedics.mind" />
         <package android:name="com.aryavedics.sleep" />
         <package android:name="com.aryavedics.hair" />
         <package android:name="com.aryavedics.today" />

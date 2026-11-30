@@ -25,7 +25,14 @@ Widget vedaAppGlyph(String id, Color color, {double size = 22}) {
               height: 24,
               filterQuality: FilterQuality.medium,
             )
-          : Icon(PhosphorIconsThin.circle, color: color),
+          : Icon(switch (id) {
+              'beauty' => PhosphorIconsThin.sparkle,
+              'smile' => PhosphorIconsThin.smiley,
+              'pets' => PhosphorIconsThin.pawPrint,
+              'eyes' => PhosphorIconsThin.eye,
+              'mind' => PhosphorIconsThin.flowerLotus,
+              _ => PhosphorIconsThin.circle,
+            }, color: color),
     ),
   );
 }
