@@ -96,7 +96,7 @@ identically (its own provider or App Group file, its own switch):
 - Véda's privacy policy gets a line: if you turn the switch on, your readings
   are made available to your other Véda apps on the same phone; they never
   leave the phone. Each companion's own policy says the same from its side.
-  On the lawyer list.
+  Decided by us: stated the same way in each app's policy.
 - Véda needs an app update (the switch, the provider, the App Group).
 
 ## Format: `veda-link/1`
@@ -160,7 +160,7 @@ will, understandably, want every possible risk removed, and even an optional lin
    it is paused.
 3. Review the iPhone project settings once more (no file sharing, no network, Face ID text) and test on a real iPhone.
 4. Add an iPhone pipeline for Cycle (none exists; Codemagic builds Véda only).
-5. Wording in Cycle's privacy policy, the store listing and the "Your data" page must match; on the lawyer list.
+5. Wording in Cycle's privacy policy, the store listing and the "Your data" page must match; checked by us before release.
 
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
