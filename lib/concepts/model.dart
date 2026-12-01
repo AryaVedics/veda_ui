@@ -329,6 +329,14 @@ class ConceptApp {
     this.usedLabel = 'What did you use?',
     this.timer,
     this.noteInDay = true,
+    this.flat = false,
+    this.glow,
+    this.footer,
+    this.footerHeight = 86,
+    this.onScene,
+    this.notices,
+    this.loop = const Duration(seconds: 12),
+    this.stretch = 0,
   });
 
   /// "beauty": the data file, backup and notice keys.
@@ -338,6 +346,32 @@ class ConceptApp {
 
   /// The app's background colour; the rest of its palette comes from it.
   final Color base;
+
+  /// One even colour behind the pages, without the darker edges.
+  final bool flat;
+
+  /// A soft light spreading out from behind the centrepiece; none when null.
+  final Color? glow;
+
+  /// A ledge built into the foot of the centrepiece, [footerHeight] tall, in
+  /// place of the line and button under it.
+  final Widget Function(BuildContext context, ConceptStore store, DateTime now)?
+  footer;
+  final double footerHeight;
+
+  /// What a tap on the picture does, instead of noting the day.
+  final void Function(BuildContext context, ConceptStore store, DateTime now)?
+  onScene;
+
+  /// How long the centrepiece's time takes to come round.
+  final Duration loop;
+
+  /// How much taller than usual (in the picture's units) the centrepiece can
+  /// draw itself to fill the room above its ledge.
+  final double stretch;
+
+  /// Today's own messages, ahead of the first one.
+  final List<NoticeMessage> Function(ConceptStore store, DateTime now)? notices;
   final String greeting;
 
   /// The first message on Today.

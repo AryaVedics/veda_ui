@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../veda_ui.dart';
 
 import 'model.dart';
+import 'scene.dart';
 
 const _shortScreen = 620.0;
 
@@ -29,7 +30,10 @@ class ConceptRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = paletteFrom(app.base);
+    final palette = paletteFrom(app.base);
+    final colors = app.flat
+        ? palette.copyWith(canvasDeep: palette.canvas)
+        : palette;
     final base = vedaTheme(colors);
     final brand = VedaBrand(
       appName: app.name,
@@ -159,11 +163,25 @@ class _Today extends StatefulWidget {
 class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
   late final AnimationController _loop = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 12),
+    duration: widget.app.loop,
   );
-  late final List<NoticeMessage> _messages = [
-    NoticeMessage('how', PhosphorIconsThin.info, widget.app.how),
-  ];
+  List<NoticeMessage> _messages = const [];
+  String? _messageIds;
+
+  /// The same list comes back until the messages change, so the carousel is not
+  /// reloaded each time Today redraws.
+  List<NoticeMessage> _noticesFor() {
+    final now = <NoticeMessage>[
+      ...?widget.app.notices?.call(widget.store, widget.now),
+      NoticeMessage('how', PhosphorIconsThin.info, widget.app.how),
+    ];
+    final ids = now.map((m) => '${m.id}|${m.text}').join('/');
+    if (ids != _messageIds) {
+      _messageIds = ids;
+      _messages = now;
+    }
+    return _messages;
+  }
 
   @override
   void didChangeDependencies() {
@@ -179,6 +197,97 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
   void dispose() {
     _loop.dispose();
     super.dispose();
+  }
+
+  /// The centrepiece with its light, and the ledge at its foot if it has one.
+  Widget _picture(BuildContext context, VoidCallback note) {
+    final colors = context.colors;
+    final app = widget.app;
+    final store = widget.store;
+    final now = widget.now;
+    final scene = Semantics(
+      label: app.sceneLabel,
+      child: GestureDetector(
+        onTap: app.onScene == null
+            ? note
+            : () => app.onScene!(context, store, now),
+        child: ClipRect(
+          child: AnimatedBuilder(
+            animation: _loop,
+            builder: (context, _) => CustomPaint(
+              size: Size.infinite,
+              painter: app.centrepiece(store.data, now, colors, _loop.value),
+            ),
+          ),
+        ),
+      ),
+    );
+    final Widget body;
+    if (app.footer == null) {
+      body = scene;
+    } else {
+      body = LayoutBuilder(
+        builder: (context, box) {
+          // the ledge laps up over the picture's foot; both are as wide as the
+          // picture is drawn
+          const lap = 9.0; // of the picture's own units
+          final room = math.max(1.0, box.maxHeight - app.footerHeight);
+          final scale = math.min(
+            box.maxWidth / Scene.w,
+            room / (Scene.h - lap),
+          );
+          final width = Scene.w * scale;
+          // a picture that can grow taller takes all the room left to it
+          final height = math.min(
+            math.max(Scene.h * scale, room + lap * scale),
+            (Scene.h + app.stretch) * scale,
+          );
+          return Center(
+            child: SizedBox(
+              width: width,
+              height: height + app.footerHeight - lap * scale,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: height,
+                    child: scene,
+                  ),
+                  Positioned(
+                    // in from the picture's own edge, to meet its frame
+                    left: 3 * scale,
+                    right: 3 * scale,
+                    bottom: 0,
+                    height: app.footerHeight,
+                    child: app.footer!(context, store, now),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    }
+    if (app.glow == null) return body;
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        // the light reaches well past the picture on every side
+        Positioned(
+          left: -80,
+          right: -80,
+          top: -110,
+          bottom: -110,
+          child: IgnorePointer(
+            child: CustomPaint(painter: _GlowPainter(app.glow!)),
+          ),
+        ),
+        body,
+      ],
+    );
   }
 
   @override
@@ -204,7 +313,7 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
             restoreJson: store.restoreJson,
           ),
           appKey: app.id,
-          messages: _messages,
+          messages: _noticesFor(),
           greeting: (_) => app.greeting,
           leading: Semantics(
             label: '$noted of 7 days noted this week',
@@ -219,68 +328,54 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
           ),
         ),
         const SizedBox(height: 8),
-        Expanded(
-          child: Semantics(
-            label: app.sceneLabel,
-            child: GestureDetector(
-              onTap: note,
-              child: ClipRect(
-                child: AnimatedBuilder(
-                  animation: _loop,
-                  builder: (context, _) => CustomPaint(
-                    size: Size.infinite,
-                    painter: app.centrepiece(data, now, colors, _loop.value),
-                  ),
-                ),
-              ),
-            ),
+        Expanded(child: _picture(context, note)),
+        if (app.footer == null) ...[
+          const SizedBox(height: 8),
+          Text(
+            app.since(data, now),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13.5, color: colors.textSecondary),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          app.since(data, now),
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5, color: colors.textSecondary),
-        ),
-        const SizedBox(height: 10),
-        if (timer == null)
-          GoldButton(
-            key: const Key('noteToday'),
-            label: today == null ? 'Note today' : 'Change today',
-            onPressed: note,
-          )
-        else
-          Row(
-            children: [
-              Expanded(
-                child: TodayTile(
-                  key: const Key('timerTile'),
-                  icon: timer.icon,
-                  label: timer.title,
-                  tint: colors.accent,
-                  done:
-                      timer.check != null &&
-                      (today?.checks.contains(timer.check) ?? false),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => TimerPage(spec: timer, store: store),
+          const SizedBox(height: 10),
+          if (timer == null)
+            GoldButton(
+              key: const Key('noteToday'),
+              label: today == null ? 'Note today' : 'Change today',
+              onPressed: note,
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: TodayTile(
+                    key: const Key('timerTile'),
+                    icon: timer.icon,
+                    label: timer.title,
+                    tint: colors.accent,
+                    done:
+                        timer.check != null &&
+                        (today?.checks.contains(timer.check) ?? false),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TimerPage(spec: timer, store: store),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TodayTile(
-                  key: const Key('noteToday'),
-                  icon: PhosphorIconsThin.notePencil,
-                  label: today == null ? 'Note today' : 'Change today',
-                  tint: colors.accent,
-                  done: today != null,
-                  onTap: note,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TodayTile(
+                    key: const Key('noteToday'),
+                    icon: PhosphorIconsThin.notePencil,
+                    label: today == null ? 'Note today' : 'Change today',
+                    tint: colors.accent,
+                    done: today != null,
+                    onTap: note,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+        ],
       ],
     );
     return Padding(
@@ -301,6 +396,40 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
 }
 
 /// A countdown, or a slow breathing circle (four seconds in, six out).
+/// A soft oval of light, strongest in the middle and gone by its edges.
+class _GlowPainter extends CustomPainter {
+  const _GlowPainter(this.colour);
+
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const unit = Rect.fromLTWH(-1, -1, 2, 2);
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.width / 2, size.height / 2);
+    canvas.drawOval(
+      unit,
+      Paint()
+        ..shader = RadialGradient(
+          radius: 0.5,
+          colors: [
+            colour.withValues(alpha: 0.62),
+            colour.withValues(alpha: 0.52),
+            colour.withValues(alpha: 0.26),
+            colour.withValues(alpha: 0.08),
+            colour.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.42, 0.66, 0.84, 1],
+        ).createShader(unit),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GlowPainter old) => old.colour != colour;
+}
+
 class TimerPage extends StatefulWidget {
   const TimerPage({super.key, required this.spec, required this.store});
 
