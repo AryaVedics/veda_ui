@@ -33,9 +33,10 @@ class PatronService with WidgetsBindingObserver {
   }) : _store = store ?? defaultPatronStore(entitlements: entitlements),
        _signIn = signIn ?? PlatformPatronSignIn(),
        _server = server ?? HttpPatronIdServer(),
-       // A Patron Plus app keeps out of the Patron link: Patron does not unlock
-       // it, and a Plus purchase does not unlock the core apps. Plus is found
-       // across the Plus apps by the shared sign-in instead.
+       // An app sold on its own (Routine, Allergy, ...) keeps out of the Patron
+       // link: Patron does not unlock it, and its own plan does not unlock the
+       // core apps. A membership is found across apps by the shared sign-in
+       // instead.
        _readLink = readLink ?? (sharesViaLink ? PatronLink.read : _never),
        _publish =
            publish ??

@@ -11,14 +11,14 @@ import 'package:veda_ui/veda_ui.dart';
 /// A store that sells for pretend: memberships live in [members], by
 /// customer id, the way RevenueCat keeps them.
 class FakeStore implements PatronStore {
-  FakeStore({this.available = true, this.plusOffer = false});
+  FakeStore({this.available = true, this.singleOffer = false});
 
   @override
   final bool available;
 
-  /// Sells a Patron Plus app's two plans (Plus and the app's own) instead of
-  /// Patron's monthly and annual.
-  final bool plusOffer;
+  /// Sells one app's own plan, then Constellation's monthly and yearly,
+  /// instead of Patron's monthly and annual.
+  final bool singleOffer;
 
   final members = <String>{};
   String? current;
@@ -45,19 +45,27 @@ class FakeStore implements PatronStore {
   }
 
   @override
-  Future<List<PatronPackage>> packages() async => plusOffer
+  Future<List<PatronPackage>> packages() async => singleOffer
       ? const [
+          // given out of order, to show the screen puts Constellation after
+          // the app's own plan
+          PatronPackage(
+            id: kConstellationAnnualPackageId,
+            isAnnual: true,
+            priceString: r'$149.99',
+            price: 149.99,
+          ),
+          PatronPackage(
+            id: kConstellationMonthlyPackageId,
+            isAnnual: false,
+            priceString: r'$14.99',
+            price: 14.99,
+          ),
           PatronPackage(
             id: kSinglePackageId,
             isAnnual: false,
             priceString: r'$4.99',
             price: 4.99,
-          ),
-          PatronPackage(
-            id: kPlusPackageId,
-            isAnnual: false,
-            priceString: r'$9.99',
-            price: 9.99,
           ),
         ]
       : const [
@@ -122,7 +130,8 @@ class FakeServer implements PatronIdServer {
 }
 
 void main() {
-  plusEntitlementTests();
+  singleEntitlementTests();
+  routineEntitlementTests();
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -312,40 +321,114 @@ void main() {
       return s;
     }
 
-    testWidgets('a Plus app offers Plus first, then its own plan', (t) async {
+    testWidgets('an app sold on its own uses the shared wording and Skin tab line', (
+      t,
+    ) async {
       t.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      t.view.physicalSize = const Size(420, 1800);
+      t.view.physicalSize = const Size(420, 2200);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      final store = FakeStore(plusOffer: true);
-      final s = service(store, FakeSignIn('acct-1'));
+      final s = service(FakeStore(singleOffer: true), FakeSignIn('acct-1'));
       await t.runAsync(s.ready);
       await t.pumpWidget(
         MaterialApp(
           theme: vedaTheme(AppColors.nightfall),
           home: PatronScreen(
             service: s,
-            plus: const PlusPitch(appName: 'Véda Allergy'),
+            single: SinglePitch.app(
+              appName: 'Véda Allergy',
+              shortName: 'Allergy',
+              skinTab: true,
+            ),
           ),
         ),
       );
       await t.pumpAndSettle();
-      expect(find.text('Patron Plus'), findsOneWidget);
-      expect(find.text('Best value'), findsOneWidget);
-      expect(find.text('Véda Allergy only'), findsOneWidget);
-      expect(find.textContaining('included with Plus'), findsOneWidget);
-      expect(find.text('Every Véda app'), findsNothing);
-      // Plus is the first plan and starts selected, so the buy button says so
-      expect(find.textContaining(r'$9.99 / month'), findsWidgets);
-      final plus = t.getTopLeft(
-        find.byKey(const ValueKey('plan-$kPlusPackageId')),
+      expect(find.text('Véda Allergy'), findsWidgets);
+      expect(find.textContaining('opens the Skin tab'), findsOneWidget);
+      expect(find.text('Your Véda skin, beside what you track'), findsOneWidget);
+      expect(find.text('No ads, and the Skin tab, in Véda Allergy'), findsOneWidget);
+      expect(find.text('I already have a membership'), findsOneWidget);
+      expect(find.textContaining('Plus'), findsNothing);
+      expect(find.textContaining('Patron'), findsNothing);
+    });
+
+    testWidgets('an app with no Skin tab leaves that line out', (t) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      t.view.physicalSize = const Size(420, 2200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final s = service(FakeStore(singleOffer: true), FakeSignIn('acct-1'));
+      await t.runAsync(s.ready);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: vedaTheme(AppColors.nightfall),
+          home: PatronScreen(
+            service: s,
+            single: SinglePitch.app(appName: 'Véda Garden', shortName: 'Garden'),
+          ),
+        ),
       );
-      final single = t.getTopLeft(
-        find.byKey(const ValueKey('plan-$kSinglePackageId')),
+      await t.pumpAndSettle();
+      expect(find.textContaining('Skin tab'), findsNothing);
+      expect(find.text('No ads in Véda Garden'), findsOneWidget);
+    });
+
+    testWidgets('a single-app screen is about that app, never Patron', (t) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      t.view.physicalSize = const Size(420, 2200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final s = service(FakeStore(singleOffer: true), FakeSignIn('acct-1'));
+      await t.runAsync(s.ready);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: vedaTheme(AppColors.nightfall),
+          home: PatronScreen(
+            service: s,
+            single: const SinglePitch(
+              name: 'Véda Routine',
+              intro: 'Routine is free to use.',
+              perks: [
+                (icon: PhosphorIconsThin.prohibit, title: 'No ads', body: 'Calm.'),
+              ],
+              ownPlanName: 'Routine',
+              ownPlanNote: 'No ads in Véda Routine',
+              restoreLabel: 'I already have Routine, or joined Patron early',
+            ),
+          ),
+        ),
       );
-      expect(plus.dy, lessThan(single.dy));
+      await t.pumpAndSettle();
+      expect(find.text('Véda Routine'), findsWidgets);
+      expect(find.textContaining('Artists have long been kept'), findsNothing);
+      expect(find.text('Véda Patron'), findsNothing);
+      expect(find.text('Routine'), findsOneWidget);
+      expect(find.text('Constellation, monthly'), findsOneWidget);
+      expect(find.text('Constellation, yearly'), findsOneWidget);
+      // the saving is worked out between Constellation's own two plans
+      expect(find.text('Save 17%'), findsOneWidget);
+      expect(
+        find.text('I already have Routine, or joined Patron early'),
+        findsOneWidget,
+      );
+      // the app's own plan comes first and starts selected
+      expect(find.textContaining(r'Subscribe · $4.99 / month'), findsOneWidget);
+      final own = t.getTopLeft(find.byKey(const ValueKey('plan-$kSinglePackageId')));
+      final monthly = t.getTopLeft(
+        find.byKey(const ValueKey('plan-$kConstellationMonthlyPackageId')),
+      );
+      final yearly = t.getTopLeft(
+        find.byKey(const ValueKey('plan-$kConstellationAnnualPackageId')),
+      );
+      expect(own.dy, lessThan(monthly.dy));
+      expect(monthly.dy, lessThan(yearly.dy));
     });
 
     testWidgets('says why it asks for a sign-in, and buys after it', (t) async {
@@ -418,11 +501,23 @@ void main() {
   });
 }
 
-// Patron Plus: which entitlements unlock a Plus app.
-void plusEntitlementTests() {
-  test('a Plus app is unlocked by Plus or its own plan, never by Patron', () {
-    final e = plusEntitlementsFor('allergy');
-    expect(e, {'veda_plus', 'veda_allergy'});
+// Routine is outside Patron: which entitlements unlock it.
+void routineEntitlementTests() {
+  test('Routine is unlocked by its purchase, Constellation or the gift, never by Patron', () {
+    expect(kRoutineEntitlements, {
+      'veda_routine',
+      'veda_constellation',
+      'routine_gift',
+    });
+    expect(kRoutineEntitlements.contains(kPatronEntitlement), isFalse);
+  });
+}
+
+// An app sold on its own: which entitlements unlock it.
+void singleEntitlementTests() {
+  test('an app sold on its own is unlocked by its plan or Constellation, never by Patron', () {
+    final e = singleEntitlementsFor('allergy');
+    expect(e, {'veda_allergy', 'veda_constellation'});
     expect(e.contains(kPatronEntitlement), isFalse);
   });
 }

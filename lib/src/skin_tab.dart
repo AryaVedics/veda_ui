@@ -113,15 +113,15 @@ class SkinTabSection extends StatelessWidget {
 }
 
 /// The Skin tab itself.
-/// Gates a Patron Plus app's Skin tab: only a member of the app (Plus, or its
-/// own single-app plan) sees the person's Véda skin results here. Everyone else
-/// sees a card that says so, that the tab is included with Plus, and how to get
+/// Gates the Skin tab of an app sold on its own: only a member of the app (its
+/// own plan, or Constellation) sees the person's Véda skin results here. Everyone else
+/// sees a card that says so, that the tab is included with a membership, and how to get
 /// Véda. Patron in Véda itself is not needed.
 class SkinTabLock {
   const SkinTabLock({
     required this.unlocked,
     required this.ready,
-    required this.onGetPlus,
+    required this.onGetMembership,
   });
 
   /// Whether this person is a member of this app.
@@ -131,8 +131,8 @@ class SkinTabLock {
   /// the lock flash up first.
   final Future<void> ready;
 
-  /// Opens the app's Plus purchase screen.
-  final VoidCallback onGetPlus;
+  /// Opens the app's membership screen.
+  final VoidCallback onGetMembership;
 }
 
 class SkinTabScreen extends StatelessWidget {
@@ -148,7 +148,7 @@ class SkinTabScreen extends StatelessWidget {
     this.lock,
   });
 
-  /// Set in a Patron Plus app: the Skin tab then needs a membership.
+  /// Set in an app sold on its own: the Skin tab then needs a membership.
   final SkinTabLock? lock;
 
   final VedaLinkStore link;
@@ -210,7 +210,7 @@ class SkinTabScreen extends StatelessWidget {
                   header: const ScreenHeader(title: 'Skin'),
                   children: [
                     const SizedBox(height: 8),
-                    _Locked(bridge: bridge, onGetPlus: gate.onGetPlus),
+                    _Locked(bridge: bridge, onGetMembership: gate.onGetMembership),
                   ],
                 ),
         );
@@ -440,7 +440,7 @@ class _Invite extends StatelessWidget {
 
   final LinkBridge bridge;
 
-  /// In a Patron Plus app, for a member: says the Skin tab is part of Plus.
+  /// In an app sold on its own, for a member: says the Skin tab comes with the membership.
   final bool included;
 
   @override
@@ -481,7 +481,7 @@ class _Invite extends StatelessWidget {
                     : 'Véda is our skin app. It reads your skin from a quick '
                           'photo, and its results show up here, beside what '
                           'you track. Nothing leaves your phone.'
-                          '${included ? ' This tab is included with your Plus '
+                          '${included ? ' This tab is included with your '
                                     'membership, at no extra cost.' : ''}',
                 style: TextStyle(
                   fontSize: 13.5,
@@ -517,12 +517,12 @@ class _Invite extends StatelessWidget {
   }
 }
 
-/// What a person who is not a member sees in a Patron Plus app's Skin tab.
+/// What a person who is not a member sees in the Skin tab of an app sold on its own.
 class _Locked extends StatelessWidget {
-  const _Locked({required this.bridge, required this.onGetPlus});
+  const _Locked({required this.bridge, required this.onGetMembership});
 
   final LinkBridge bridge;
-  final VoidCallback onGetPlus;
+  final VoidCallback onGetMembership;
 
   @override
   Widget build(BuildContext context) {
@@ -549,8 +549,8 @@ class _Locked extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Véda reads your skin from a quick photo, and its results '
-                'appear here, in every Patron Plus app. This tab is included '
-                'with Patron Plus, at no extra cost. Nothing leaves your '
+                'appear here. This tab is included '
+                'with your membership, at no extra cost. Nothing leaves your '
                 'phone.',
                 style: TextStyle(
                   fontSize: 13.5,
@@ -572,9 +572,9 @@ class _Locked extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               GoldButton(
-                key: const Key('skinGetPlus'),
-                label: 'Get Patron Plus',
-                onPressed: onGetPlus,
+                key: const Key('skinGetMembership'),
+                label: 'Get a membership',
+                onPressed: onGetMembership,
                 quiet: false,
               ),
               const SizedBox(height: 10),

@@ -16,23 +16,45 @@ const String _androidKey = String.fromEnvironment('REVENUECAT_ANDROID_KEY');
 const String _iosKey = String.fromEnvironment('REVENUECAT_IOS_KEY');
 
 /// The RevenueCat entitlement that unlocks Patron, the same in every core app
-/// (Véda, Routine, Kitchen, Learn, Today).
+/// (Véda, Kitchen, Learn, Today). Routine is not in Patron: see
+/// [kRoutineEntitlements].
 const String kPatronEntitlement = 'veda_patron';
 
-/// The entitlement Patron Plus grants: the same in every Plus app.
-const String kPlusEntitlement = 'veda_plus';
+/// The entitlement Véda Constellation grants: every Véda app it covers.
+const String kConstellationEntitlement = 'veda_constellation';
 
-/// The RevenueCat package identifiers of a Patron Plus app's offering: Plus
-/// itself, and this one app's own monthly plan. (Two plain monthly packages
-/// cannot share one offering, so both carry their own identifier.)
-const String kPlusPackageId = 'plus_monthly';
+/// Véda Routine's own purchase.
+const String kRoutineEntitlement = 'veda_routine';
+
+/// Routine kept free for the Patron members who joined before Constellation's
+/// release. The server grants it and takes it back when Patron ends
+/// (backend/app/routers/revenuecat.py); the app only reads it.
+const String kRoutineGiftEntitlement = 'routine_gift';
+
+/// What unlocks Routine: its own purchase, Constellation, or the early-Patron
+/// gift. Patron alone does not.
+const Set<String> kRoutineEntitlements = {
+  kRoutineEntitlement,
+  kConstellationEntitlement,
+  kRoutineGiftEntitlement,
+};
+
+/// The RevenueCat package identifier of an app's own monthly plan in a
+/// single-app offering. (Two plain monthly packages cannot share one offering,
+/// so this one carries its own identifier.)
 const String kSinglePackageId = 'single_monthly';
 
-/// What unlocks a Patron Plus app: Patron Plus itself, or that one app's own
-/// single-app plan (`veda_<app>`, "veda_allergy"). Patron alone does not.
-Set<String> plusEntitlementsFor(String appKey) => {
-  kPlusEntitlement,
+/// Constellation's two plans in a single-app offering, once it is on sale.
+/// Custom identifiers, so the annual one is named here.
+const String kConstellationMonthlyPackageId = 'constellation_monthly';
+const String kConstellationAnnualPackageId = 'constellation_annual';
+
+/// What unlocks an app that is sold on its own (Allergy, Lifestyle, Sleep, Hair,
+/// Garden, Sun): that app's own plan (`veda_<app>`, "veda_allergy") or
+/// Constellation. Patron alone does not.
+Set<String> singleEntitlementsFor(String appKey) => {
   'veda_$appKey',
+  kConstellationEntitlement,
 };
 
 /// One purchasable plan, flattened to what the screen draws.
@@ -137,7 +159,7 @@ class _RevenueCatStore implements PatronStore {
         if (info.entitlements.active[id] case final e?) e,
     ];
     if (active.isEmpty) return PatronStatus.none;
-    // Several can be active at once (a single-app plan and Plus): the status
+    // Several can be active at once (a single-app plan and Constellation): the status
     // runs to the latest end, and has no end if any of them has none.
     DateTime? until;
     for (final e in active) {
@@ -179,8 +201,9 @@ class _RevenueCatStore implements PatronStore {
       for (final p in current.availablePackages)
         if (p.packageType == PackageType.monthly ||
             p.packageType == PackageType.annual ||
-            p.identifier == kPlusPackageId ||
-            p.identifier == kSinglePackageId)
+            p.identifier == kSinglePackageId ||
+            p.identifier == kConstellationMonthlyPackageId ||
+            p.identifier == kConstellationAnnualPackageId)
           p,
     ];
     // Google only offers a free trial to an account that can still have it.
@@ -205,7 +228,9 @@ class _RevenueCatStore implements PatronStore {
       for (final p in plans)
         PatronPackage(
           id: p.identifier,
-          isAnnual: p.packageType == PackageType.annual,
+          isAnnual:
+              p.packageType == PackageType.annual ||
+              p.identifier == kConstellationAnnualPackageId,
           priceString: p.storeProduct.priceString,
           price: p.storeProduct.price,
           trialLabel:
@@ -262,7 +287,7 @@ class _RevenueCatStore implements PatronStore {
 /// nothing.
 ///
 /// [entitlements] are the ones that unlock this app: Patron for a core app, or
-/// [plusEntitlementsFor] for a Patron Plus app.
+/// [singleEntitlementsFor] for an app sold on its own.
 PatronStore defaultPatronStore({
   Set<String> entitlements = const {kPatronEntitlement},
 }) {

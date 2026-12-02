@@ -40,44 +40,82 @@ const kSharedPatronPerks = <PatronPerk>[
   ),
 ];
 
-/// The perks of Patron Plus, in a Patron Plus app. Plus covers every Plus app
-/// with one membership, so none is named here.
-const kPlusPerks = <PatronPerk>[
-  (
-    icon: PhosphorIconsThin.prohibit,
-    title: 'No ads',
-    body: 'A calm, uninterrupted app, in every Patron Plus app.',
-  ),
-  (
-    icon: PhosphorIconsThin.squaresFour,
-    title: 'Every Plus app, one membership',
-    body:
-        'Patron Plus covers all the Patron Plus apps. Sign in once and each '
-        'one opens.',
-  ),
-  (
-    icon: PhosphorIconsThin.heartbeat,
-    title: 'Your Véda skin, beside what you track',
-    body:
-        'The Skin tab is included with Plus, at no extra cost. It uses the '
-        'free Véda app, which reads your skin from a quick photo.',
-  ),
-  (
-    icon: PhosphorIconsThin.heart,
-    title: 'Keeps Véda free for everyone',
-    body:
-        'Your membership helps keep almost all of Véda free for everyone, '
-        'whatever they can pay.',
-  ),
-];
+/// Turns a Patron screen into the membership screen of one app that is not in
+/// Patron (Véda Routine, Véda Allergy, ...): that app's own plan first, and
+/// Constellation beside it once Constellation is on sale. Patron is never
+/// offered here.
+class SinglePitch {
+  const SinglePitch({
+    required this.name,
+    required this.intro,
+    required this.perks,
+    required this.ownPlanName,
+    required this.ownPlanNote,
+    required this.restoreLabel,
+    this.earlyPatronGift = false,
+  });
 
-/// Turns a Patron screen into a Patron Plus app's: Plus is the main choice,
-/// with this one app's own monthly plan beside it.
-class PlusPitch {
-  const PlusPitch({required this.appName});
+  /// The membership screen of an app sold on its own, worded the same in every
+  /// one: "Véda Allergy" ([appName]) with its short name "Allergy"
+  /// ([shortName]). [skinTab] is true where the app has a Skin tab, which the
+  /// membership opens.
+  factory SinglePitch.app({
+    required String appName,
+    required String shortName,
+    bool skinTab = false,
+  }) => SinglePitch(
+    name: appName,
+    intro:
+        '$appName is free to use, with a small banner at the bottom. A '
+        'membership takes the banner away${skinTab ? ' and opens the Skin tab' : ''}.',
+    perks: [
+      (
+        icon: PhosphorIconsThin.prohibit,
+        title: 'No ads',
+        body: 'A calm, uninterrupted $shortName.',
+      ),
+      if (skinTab)
+        (
+          icon: PhosphorIconsThin.heartbeat,
+          title: 'Your Véda skin, beside what you track',
+          body:
+              'The Skin tab is included with your membership, at no extra '
+              'cost. It uses the free Véda app, which reads your skin from a '
+              'quick photo.',
+        ),
+      (
+        icon: PhosphorIconsThin.heart,
+        title: 'Keeps Véda free for everyone',
+        body:
+            'Your membership helps keep almost all of Véda free for everyone, '
+            'whatever they can pay.',
+      ),
+    ],
+    ownPlanName: shortName,
+    ownPlanNote: skinTab
+        ? 'No ads, and the Skin tab, in $appName'
+        : 'No ads in $appName',
+    restoreLabel: 'I already have a membership',
+  );
 
-  /// "Véda Allergy": the app this screen is in.
-  final String appName;
+  /// "Véda Routine": the app this screen is in, shown as the title.
+  final String name;
+
+  /// The sentence under the title.
+  final String intro;
+  final List<PatronPerk> perks;
+
+  /// The app's own plan: its name ("Routine") and the line under it.
+  final String ownPlanName;
+  final String ownPlanNote;
+
+  /// The button for someone who already has a membership, or joined Patron
+  /// early and so has this app included.
+  final String restoreLabel;
+
+  /// True in an app that Patron members who joined early get free (Véda
+  /// Routine): the sign-in note then says such a member is recognised.
+  final bool earlyPatronGift;
 }
 
 bool get _onIos => defaultTargetPlatform == TargetPlatform.iOS;
@@ -87,10 +125,10 @@ Future<void> openPatronScreen(
   BuildContext context,
   PatronService service, {
   List<PatronPerk> perks = kSharedPatronPerks,
-  PlusPitch? plus,
+  SinglePitch? single,
 }) => Navigator.of(context).push(
   MaterialPageRoute<void>(
-    builder: (_) => PatronScreen(service: service, perks: perks, plus: plus),
+    builder: (_) => PatronScreen(service: service, perks: perks, single: single),
   ),
 );
 
@@ -99,14 +137,14 @@ class PatronScreen extends StatefulWidget {
     super.key,
     required this.service,
     this.perks = kSharedPatronPerks,
-    this.plus,
+    this.single,
   });
 
   final PatronService service;
   final List<PatronPerk> perks;
 
-  /// Set in a Patron Plus app.
-  final PlusPitch? plus;
+  /// Set in an app that is outside Patron (Véda Routine, Véda Allergy, ...).
+  final SinglePitch? single;
 
   @override
   State<PatronScreen> createState() => _PatronScreenState();
@@ -114,12 +152,20 @@ class PatronScreen extends StatefulWidget {
 
 class _PatronScreenState extends State<PatronScreen> {
   PatronService get _service => widget.service;
-  PlusPitch? get _plus => widget.plus;
+  SinglePitch? get _single => widget.single;
 
-  List<PatronPerk> get _perkList =>
-      _plus != null && identical(widget.perks, kSharedPatronPerks)
-      ? kPlusPerks
-      : widget.perks;
+  String get _title => _single?.name ?? 'Véda Patron';
+
+  List<PatronPerk> get _perkList => _single?.perks ?? widget.perks;
+
+  /// Where a plan sits in a single-app screen: the app's own plan, then
+  /// Constellation monthly, then yearly.
+  static int _singleOrder(PatronPackage p) => switch (p.id) {
+    kSinglePackageId => 0,
+    kConstellationMonthlyPackageId => 1,
+    kConstellationAnnualPackageId => 2,
+    _ => 3,
+  };
 
   List<PatronPackage>? _packages;
   PatronPackage? _selected;
@@ -137,13 +183,12 @@ class _PatronScreenState extends State<PatronScreen> {
     setState(() => _loadFailed = false);
     try {
       final all = await _service.packages();
-      // Annual first: it is the plan we'd rather someone chose. In a Plus app,
-      // Plus comes first.
+      // Annual first: it is the plan we'd rather someone chose. In a
+      // single-app screen the app's own plan comes first.
       final packages = [...all]
         ..sort(
-          (a, b) => _plus != null
-              ? (b.id == kPlusPackageId ? 1 : 0) -
-                    (a.id == kPlusPackageId ? 1 : 0)
+          (a, b) => _single != null
+              ? _singleOrder(a) - _singleOrder(b)
               : (b.isAnnual ? 1 : 0) - (a.isAnnual ? 1 : 0),
         );
       if (!mounted) return;
@@ -265,6 +310,16 @@ class _PatronScreenState extends State<PatronScreen> {
   /// How much cheaper the annual plan is than twelve monthly payments, as a
   /// whole percent; null when either plan is missing.
   int? _annualSaving(List<PatronPackage> all) {
+    // In a single-app screen the app's own plan is a different product from
+    // Constellation, so only Constellation's two plans are compared.
+    if (_single != null) {
+      all = [
+        for (final p in all)
+          if (p.id == kConstellationMonthlyPackageId ||
+              p.id == kConstellationAnnualPackageId)
+            p,
+      ];
+    }
     final annual = all.where((p) => p.isAnnual).firstOrNull;
     final monthly = all.where((p) => !p.isAnnual).firstOrNull;
     if (annual == null || monthly == null || monthly.price <= 0) return null;
@@ -283,7 +338,7 @@ class _PatronScreenState extends State<PatronScreen> {
         foregroundColor: colors.textPrimary,
         elevation: 0,
         title: Text(
-          _plus != null ? 'Véda Patron Plus' : 'Véda Patron',
+          _title,
           style: TextStyle(fontSize: 15, color: colors.textPrimary),
         ),
       ),
@@ -298,7 +353,7 @@ class _PatronScreenState extends State<PatronScreen> {
               const SizedBox(height: 14),
               Center(
                 child: Text(
-                  _plus != null ? 'Véda Patron Plus' : 'Véda Patron',
+                  _title,
                   style: TextStyle(
                     fontSize: 26,
                     fontFamily: kDisplayFont,
@@ -309,10 +364,8 @@ class _PatronScreenState extends State<PatronScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _plus != null
-                    ? 'Everything you need day to day stays free. Plus goes '
-                          'further: no ads, your Véda skin in the Skin tab, '
-                          'and every Plus app with one membership.'
+                _single != null
+                    ? _single!.intro
                     : 'Everything you need day to day stays free. Patrons go '
                           'further, with no ads, and help keep Véda open to '
                           'everyone.',
@@ -323,20 +376,23 @@ class _PatronScreenState extends State<PatronScreen> {
                   color: colors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 14),
-              // The idea behind the name, once, quietly. Not a sales line.
-              Text(
-                'Artists have long been kept by patrons, so their work could '
-                'reach people who never paid for it. Patrons do the same for '
-                'Véda.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.5,
-                  fontStyle: FontStyle.italic,
-                  color: colors.textMuted,
+              // The idea behind the name, once, quietly. Not a sales line. A
+              // single-app screen is not about Patron, so it has no story.
+              if (_single == null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Artists have long been kept by patrons, so their work could '
+                  'reach people who never paid for it. Patrons do the same for '
+                  'Véda.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    fontStyle: FontStyle.italic,
+                    color: colors.textMuted,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 22),
               _perks(colors),
               const SizedBox(height: 22),
@@ -403,7 +459,9 @@ class _PatronScreenState extends State<PatronScreen> {
         child: Column(
           children: [
             Text(
-              _plus != null ? "You're a member." : "You're a Patron.",
+              _single != null
+                  ? "You're a member."
+                  : "You're a Patron.",
               style: TextStyle(fontSize: 15, color: colors.textPrimary),
             ),
             const SizedBox(height: 6),
@@ -523,8 +581,8 @@ class _PatronScreenState extends State<PatronScreen> {
       if (!signedIn) ...[
         const SizedBox(height: 10),
         Text(
-          'You sign in with $providers first, so your membership works in '
-          'every Véda app. Our server checks the sign-in and keeps nothing: '
+          'You sign in with $providers first, so ${_single != null ? 'your membership is found again on any phone${_single!.earlyPatronGift ? ', and a Patron who joined early is recognised' : ''}' : 'your membership works in every Véda app'}. '
+          'Our server checks the sign-in and keeps nothing: '
           'only a coded number goes to the store, never your email or name.'
           '${_service.providers.length > 1 ? ' Google and Apple are '
                     'separate sign-ins: if you also use Véda on an Android phone, '
@@ -553,7 +611,7 @@ class _PatronScreenState extends State<PatronScreen> {
           key: const Key('patronRestore'),
           onPressed: _busy ? null : _restore,
           child: Text(
-            _plus != null ? 'I already have Plus' : 'I already have Patron',
+            _single?.restoreLabel ?? 'I already have Patron',
             style: TextStyle(color: colors.accentText),
           ),
         ),
@@ -595,16 +653,26 @@ class _PatronScreenState extends State<PatronScreen> {
   }
 
   String _planName(PatronPackage p) {
-    final plus = _plus;
-    if (plus == null) return p.isAnnual ? 'Annual' : 'Monthly';
-    return p.id == kPlusPackageId ? 'Patron Plus' : '${plus.appName} only';
+    final single = _single;
+    if (single != null) {
+      return switch (p.id) {
+        kConstellationMonthlyPackageId => 'Constellation, monthly',
+        kConstellationAnnualPackageId => 'Constellation, yearly',
+        _ => single.ownPlanName,
+      };
+    }
+    return p.isAnnual ? 'Annual' : 'Monthly';
   }
 
   String? _planNote(PatronPackage p) {
-    if (_plus == null) return null;
-    return p.id == kPlusPackageId
-        ? 'Every Plus app, and the Skin tab in each'
-        : 'This app, and its Skin tab';
+    final single = _single;
+    if (single != null) {
+      return p.id == kConstellationMonthlyPackageId ||
+              p.id == kConstellationAnnualPackageId
+          ? 'Every Véda app (Véda Cycle and Véda Curio are bought separately)'
+          : single.ownPlanNote;
+    }
+    return null;
   }
 
   Widget _planTile(
@@ -650,24 +718,6 @@ class _PatronScreenState extends State<PatronScreen> {
                         color: colors.textPrimary,
                       ),
                     ),
-                    if (_plus != null && p.id == kPlusPackageId)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.accent.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          'Best value',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: colors.accentText,
-                          ),
-                        ),
-                      ),
                     if (p.isAnnual && saving != null)
                       Container(
                         padding: const EdgeInsets.symmetric(

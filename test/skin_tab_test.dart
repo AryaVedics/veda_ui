@@ -162,7 +162,7 @@ void main() {
     expect(SkinTabPref.instance.shown.value, isTrue);
   });
 
-  group('the Patron Plus lock', () {
+  group('the membership lock', () {
     Future<VedaLinkStore> emptyLink() async {
       SharedPreferences.setMockInitialValues({});
       final link = VedaLinkStore(file: MemoryJsonFile());
@@ -170,7 +170,7 @@ void main() {
       return link;
     }
 
-    testWidgets('a non-member sees the lock, and can get Plus', (t) async {
+    testWidgets('a non-member sees the lock, and can get a membership', (t) async {
       await still(t);
       final link = await emptyLink();
       var asked = 0;
@@ -182,7 +182,7 @@ void main() {
             lock: SkinTabLock(
               unlocked: ValueNotifier(false),
               ready: Future.value(),
-              onGetPlus: () => asked++,
+              onGetMembership: () => asked++,
             ),
           ),
         ),
@@ -197,7 +197,7 @@ void main() {
       expect(find.text('Get Véda'), findsOneWidget);
       // not the open invitation a member sees
       expect(find.text('See your skin here too'), findsNothing);
-      await t.tap(find.byKey(const Key('skinGetPlus')));
+      await t.tap(find.byKey(const Key('skinGetMembership')));
       expect(asked, 1);
     });
 
@@ -224,7 +224,7 @@ void main() {
             lock: SkinTabLock(
               unlocked: ValueNotifier(false),
               ready: Future.value(),
-              onGetPlus: () {},
+              onGetMembership: () {},
             ),
           ),
         ),
@@ -239,7 +239,7 @@ void main() {
       expect(find.text('Skin Score, last 30 days'), findsNothing);
     });
 
-    testWidgets('a member sees the tab, told it is included with Plus', (
+    testWidgets('a member sees the tab, told it is included with the membership', (
       t,
     ) async {
       await still(t);
@@ -252,7 +252,7 @@ void main() {
             lock: SkinTabLock(
               unlocked: ValueNotifier(true),
               ready: Future.value(),
-              onGetPlus: () {},
+              onGetMembership: () {},
             ),
           ),
         ),
@@ -261,10 +261,10 @@ void main() {
       await t.pump();
       expect(find.text('See your skin here too'), findsOneWidget);
       expect(
-        find.textContaining('included with your Plus membership'),
+        find.textContaining('included with your membership'),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('skinGetPlus')), findsNothing);
+      expect(find.byKey(const Key('skinGetMembership')), findsNothing);
     });
 
     testWidgets('nothing flashes up before the membership check ends', (
@@ -282,24 +282,24 @@ void main() {
             lock: SkinTabLock(
               unlocked: unlocked,
               ready: ready.future,
-              onGetPlus: () {},
+              onGetMembership: () {},
             ),
           ),
         ),
       );
       await t.pump();
-      expect(find.byKey(const Key('skinGetPlus')), findsNothing);
+      expect(find.byKey(const Key('skinGetMembership')), findsNothing);
       expect(find.text('See your skin here too'), findsNothing);
-      // a member: the check ends with Plus found, and the tab opens
+      // a member: the check ends with a membership found, and the tab opens
       unlocked.value = true;
       ready.complete();
       await t.pump();
       await t.pump();
       expect(find.text('See your skin here too'), findsOneWidget);
-      expect(find.byKey(const Key('skinGetPlus')), findsNothing);
+      expect(find.byKey(const Key('skinGetMembership')), findsNothing);
     });
 
-    testWidgets('buying Plus opens the tab at once', (t) async {
+    testWidgets('buying a membership opens the tab at once', (t) async {
       await still(t);
       final link = await emptyLink();
       final unlocked = ValueNotifier(false);
@@ -311,17 +311,17 @@ void main() {
             lock: SkinTabLock(
               unlocked: unlocked,
               ready: Future.value(),
-              onGetPlus: () {},
+              onGetMembership: () {},
             ),
           ),
         ),
       );
       await t.pump();
       await t.pump();
-      expect(find.byKey(const Key('skinGetPlus')), findsOneWidget);
+      expect(find.byKey(const Key('skinGetMembership')), findsOneWidget);
       unlocked.value = true;
       await t.pump();
-      expect(find.byKey(const Key('skinGetPlus')), findsNothing);
+      expect(find.byKey(const Key('skinGetMembership')), findsNothing);
       expect(find.text('See your skin here too'), findsOneWidget);
     });
   });
