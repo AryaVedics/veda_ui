@@ -31,6 +31,13 @@ const String kRoutineEntitlement = 'veda_routine';
 /// (backend/app/routers/revenuecat.py); the app only reads it.
 const String kRoutineGiftEntitlement = 'routine_gift';
 
+/// What unlocks a core Patron app (Véda, Today, Learn, Kitchen): Patron, or
+/// Constellation, which covers every Véda app.
+const Set<String> kCoreEntitlements = {
+  kPatronEntitlement,
+  kConstellationEntitlement,
+};
+
 /// What unlocks Routine: its own purchase, Constellation, or the early-Patron
 /// gift. Patron alone does not.
 const Set<String> kRoutineEntitlements = {
@@ -289,7 +296,7 @@ class _RevenueCatStore implements PatronStore {
 /// [entitlements] are the ones that unlock this app: Patron for a core app, or
 /// [singleEntitlementsFor] for an app sold on its own.
 PatronStore defaultPatronStore({
-  Set<String> entitlements = const {kPatronEntitlement},
+  Set<String> entitlements = kCoreEntitlements,
 }) {
   final key = defaultTargetPlatform == TargetPlatform.iOS
       ? _iosKey

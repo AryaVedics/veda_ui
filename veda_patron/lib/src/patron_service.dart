@@ -23,7 +23,7 @@ import 'patron_store.dart';
 class PatronService with WidgetsBindingObserver {
   PatronService({
     required this.appKey,
-    Set<String> entitlements = const {kPatronEntitlement},
+    Set<String> entitlements = kCoreEntitlements,
     bool sharesViaLink = true,
     PatronStore? store,
     PatronSignIn? signIn,

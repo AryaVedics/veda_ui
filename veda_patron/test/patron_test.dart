@@ -132,6 +132,7 @@ class FakeServer implements PatronIdServer {
 void main() {
   singleEntitlementTests();
   routineEntitlementTests();
+  coreEntitlementTests();
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -498,6 +499,13 @@ void main() {
       expect(store.buys, 1);
       expect(find.textContaining('Signed in with Apple'), findsOneWidget);
     });
+  });
+}
+
+// A core Patron app (Véda, Today, Learn, Kitchen): Patron or Constellation.
+void coreEntitlementTests() {
+  test('a core app is unlocked by Patron or Constellation', () {
+    expect(kCoreEntitlements, {'veda_patron', 'veda_constellation'});
   });
 }
 
