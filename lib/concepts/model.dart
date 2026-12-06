@@ -309,6 +309,75 @@ class TimerSpec {
   final String? check;
 }
 
+/// A page of the app's own, in place of the plain Lists tab.
+class ConceptTab {
+  const ConceptTab({
+    required this.label,
+    required this.icon,
+    required this.builder,
+  });
+
+  /// The tab's name.
+  final String label;
+  final IconData icon;
+  final Widget Function(
+    BuildContext context,
+    ConceptApp app,
+    ConceptStore store,
+    DateTime now,
+  )
+  builder;
+}
+
+/// A shelf of products as a tab of its own, drawn by the shared shelf (the same
+/// ring of bottles, running-low note and Stopped list Véda Routine and Véda
+/// Hair keep). It is one of the app's collections, kept out of Lists.
+class ConceptShelf {
+  const ConceptShelf({
+    required this.collection,
+    required this.shape,
+    required this.empty,
+    this.sky = ShelfSky.night,
+    this.fireflies = true,
+    this.kindKey = 'kind',
+    this.openedKey = 'opened',
+    this.useByKey = 'useBy',
+    this.lowKey = 'low',
+    this.stoppedKey = 'stopped',
+    this.also = const [],
+    this.onAdd,
+  });
+
+  /// The id of the collection kept on the shelf.
+  final String collection;
+
+  /// How a product is drawn on the ring (only a look).
+  final BottleShape Function(Rec) shape;
+
+  /// What the empty shelf says.
+  final String empty;
+  final ShelfSky sky;
+  final bool fireflies;
+
+  /// The collection's fields that say what kind a product is, when it was
+  /// opened, its use-by date, whether it is running low (any text means so)
+  /// and when it was stopped.
+  final String kindKey, openedKey, useByKey, lowKey, stoppedKey;
+
+  /// Other collections that sit with the shelf, as rows above the products
+  /// (a wishlist, say), and so are not under Lists.
+  final List<String> also;
+
+  /// What the + (and "Add a product") does instead of opening the blank
+  /// editor: an app that scans a barcode first, say.
+  final Future<void> Function(
+    BuildContext context,
+    ConceptStore store,
+    Collection collection,
+  )?
+  onAdd;
+}
+
 class ConceptApp {
   const ConceptApp({
     required this.id,
@@ -330,13 +399,19 @@ class ConceptApp {
     this.timer,
     this.noteInDay = true,
     this.flat = false,
+    this.marble = false,
+    this.shelf,
+    this.lists,
     this.glow,
     this.footer,
     this.footerHeight = 86,
     this.onScene,
+    this.profileExtras,
     this.notices,
     this.loop = const Duration(seconds: 12),
     this.stretch = 0,
+    this.pages,
+    this.pageScene,
   });
 
   /// "beauty": the data file, backup and notice keys.
@@ -349,6 +424,16 @@ class ConceptApp {
 
   /// One even colour behind the pages, without the darker edges.
   final bool flat;
+
+  /// A Shelf tab after Today, kept by the shared shelf; null for no such tab.
+  final ConceptShelf? shelf;
+
+  /// A page of the app's own in place of the Lists tab; null keeps Lists.
+  final ConceptTab? lists;
+
+  /// White marble veined with gold behind every page, with dark plum ink, in
+  /// place of the dark palette made from [base].
+  final bool marble;
 
   /// A soft light spreading out from behind the centrepiece; none when null.
   final Color? glow;
@@ -363,12 +448,35 @@ class ConceptApp {
   final void Function(BuildContext context, ConceptStore store, DateTime now)?
   onScene;
 
+  /// Rows of the app's own at the top of Profile, such as a switch; null for
+  /// none.
+  final List<Widget> Function(BuildContext context, ConceptStore store)?
+  profileExtras;
+
   /// How long the centrepiece's time takes to come round.
   final Duration loop;
 
   /// How much taller than usual (in the picture's units) the centrepiece can
   /// draw itself to fill the room above its ledge.
   final double stretch;
+
+  /// For a centrepiece that fills up and runs to more than one picture (a
+  /// pantry whose shelves are full): how many pages [data] needs. More than one
+  /// makes the centrepiece a carousel, with the page's dots over its top; the
+  /// pictures come from [pageScene]. Null (or one page) is the usual single
+  /// picture.
+  final int Function(ConceptData data)? pages;
+
+  /// Draws page [page] (counting from 0) of the centrepiece, in place of
+  /// [centrepiece], when [pages] says there are several.
+  final CustomPainter Function(
+    ConceptData data,
+    DateTime now,
+    AppColors colors,
+    double t,
+    int page,
+  )?
+  pageScene;
 
   /// Today's own messages, ahead of the first one.
   final List<NoticeMessage> Function(ConceptStore store, DateTime now)? notices;

@@ -30,7 +30,7 @@ class ConceptRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = paletteFrom(app.base);
+    final palette = app.marble ? AppColors.marbleWhite : paletteFrom(app.base);
     final colors = app.flat
         ? palette.copyWith(canvasDeep: palette.canvas)
         : palette;
@@ -39,7 +39,9 @@ class ConceptRoot extends StatelessWidget {
       appName: app.name,
       word: app.word,
       markAsset: 'assets/branding/${app.id}_mark.png',
-      ringTrack: Color.lerp(app.base, Colors.white, 0.1)!,
+      ringTrack: app.marble
+          ? const Color(0xFFE6D9BC)
+          : Color.lerp(app.base, Colors.white, 0.1)!,
     );
     return MaterialApp(
       title: app.name,
@@ -123,7 +125,12 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
                       enabled: _tab == 0,
                       child: _Today(app: app, store: store, now: _now),
                     ),
-                    _Lists(app: app, store: store, now: _now),
+                    if (app.shelf != null)
+                      _Shelf(app: app, store: store, now: _now),
+                    if (app.lists != null)
+                      app.lists!.builder(context, app, store, _now)
+                    else
+                      _Lists(app: app, store: store, now: _now),
                     _Diary(app: app, store: store, now: _now),
                     _Profile(app: app, store: store),
                   ],
@@ -138,7 +145,17 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
         onSelected: (i) => setState(() => _tab = i),
         tabs: [
           tab(PhosphorIconsThin.sunHorizon, 'Today'),
-          tab(app.collections.first.icon, 'Lists'),
+          if (app.shelf != null)
+            // three bottles on a shelf, the same sign as Véda's Shelf tab
+            VedaTab(
+              icon: ShelfGlyph(color: colors.textMuted),
+              selectedIcon: ShelfGlyph(color: colors.accentText, filled: true),
+              label: 'Shelf',
+            ),
+          if (app.lists != null)
+            tab(app.lists!.icon, app.lists!.label)
+          else
+            tab(_listed(app).first.icon, 'Lists'),
           VedaTab.line(colors, VedaIcon.notebook, 'Diary'),
           VedaTab.line(colors, VedaIcon.profile, 'Profile'),
         ],
@@ -168,6 +185,10 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
   List<NoticeMessage> _messages = const [];
   String? _messageIds;
 
+  /// The page of a centrepiece that runs to several (a full pantry).
+  final _pager = PageController();
+  var _page = 0;
+
   /// The same list comes back until the messages change, so the carousel is not
   /// reloaded each time Today redraws.
   List<NoticeMessage> _noticesFor() {
@@ -195,32 +216,151 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _pager.dispose();
     _loop.dispose();
     super.dispose();
   }
 
-  /// The centrepiece with its light, and the ledge at its foot if it has one.
-  Widget _picture(BuildContext context, VoidCallback note) {
+  void _turnTo(int page) => _pager.animateToPage(
+    page,
+    duration: const Duration(milliseconds: 360),
+    curve: Curves.easeOutCubic,
+  );
+
+  /// One picture of the centrepiece: [page] of it when it has pages.
+  Widget _sceneAt(BuildContext context, int? page, VoidCallback note) {
     final colors = context.colors;
     final app = widget.app;
     final store = widget.store;
     final now = widget.now;
-    final scene = Semantics(
-      label: app.sceneLabel,
-      child: GestureDetector(
-        onTap: app.onScene == null
-            ? note
-            : () => app.onScene!(context, store, now),
-        child: ClipRect(
-          child: AnimatedBuilder(
-            animation: _loop,
-            builder: (context, _) => CustomPaint(
-              size: Size.infinite,
-              painter: app.centrepiece(store.data, now, colors, _loop.value),
-            ),
+    return GestureDetector(
+      onTap: app.onScene == null
+          ? note
+          : () => app.onScene!(context, store, now),
+      child: ClipRect(
+        child: AnimatedBuilder(
+          animation: _loop,
+          builder: (context, _) => CustomPaint(
+            size: Size.infinite,
+            painter: page == null
+                ? app.centrepiece(store.data, now, colors, _loop.value)
+                : app.pageScene!(store.data, now, colors, _loop.value, page),
           ),
         ),
       ),
+    );
+  }
+
+  /// The pages side by side to swipe between, with the dots and two arrows.
+  Widget _carousel(BuildContext context, int pages, VoidCallback note) {
+    final colors = context.colors;
+    final page = _page.clamp(0, pages - 1);
+    Widget arrow(bool next) {
+      final to = page + (next ? 1 : -1);
+      final show = to >= 0 && to < pages;
+      return Positioned(
+        left: next ? null : 2,
+        right: next ? 2 : null,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: AnimatedOpacity(
+            opacity: show ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: IgnorePointer(
+              ignoring: !show,
+              child: Material(
+                color: const Color(0x66000000),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  key: Key(next ? 'sceneNext' : 'scenePrevious'),
+                  tooltip: next ? 'Next shelves' : 'Previous shelves',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    next
+                        ? PhosphorIconsThin.caretRight
+                        : PhosphorIconsThin.caretLeft,
+                    color: const Color(0xEEFFF6E8),
+                  ),
+                  onPressed: () => _turnTo(to),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          key: const Key('sceneCarousel'),
+          controller: _pager,
+          itemCount: pages,
+          onPageChanged: (i) => setState(() => _page = i),
+          itemBuilder: (context, i) => _sceneAt(context, i, note),
+        ),
+        arrow(false),
+        arrow(true),
+        Positioned(
+          top: 8,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: Semantics(
+                label: 'Shelves ${page + 1} of $pages',
+                excludeSemantics: true,
+                child: Container(
+                  key: const Key('sceneDots'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x66000000),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < pages; i++)
+                        Container(
+                          width: i == page ? 16 : 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                          decoration: BoxDecoration(
+                            color: i == page
+                                ? colors.accent
+                                : const Color(0x88FFF6E8),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The centrepiece with its light, and the ledge at its foot if it has one.
+  Widget _picture(BuildContext context, VoidCallback note) {
+    final app = widget.app;
+    final store = widget.store;
+    final now = widget.now;
+    final pages = app.pages == null || app.pageScene == null
+        ? 1
+        : app.pages!(store.data);
+    final scene = Semantics(
+      label: app.sceneLabel,
+      child: pages > 1
+          ? _carousel(context, pages, note)
+          : _sceneAt(context, null, note),
     );
     final Widget body;
     if (app.footer == null) {
@@ -414,10 +554,10 @@ class _GlowPainter extends CustomPainter {
         ..shader = RadialGradient(
           radius: 0.5,
           colors: [
-            colour.withValues(alpha: 0.62),
-            colour.withValues(alpha: 0.52),
-            colour.withValues(alpha: 0.26),
-            colour.withValues(alpha: 0.08),
+            colour.withValues(alpha: 0.465),
+            colour.withValues(alpha: 0.39),
+            colour.withValues(alpha: 0.195),
+            colour.withValues(alpha: 0.06),
             colour.withValues(alpha: 0),
           ],
           stops: const [0, 0.42, 0.66, 0.84, 1],
@@ -739,24 +879,41 @@ Future<void> showRecordSheet(
   ConceptStore store,
   Collection collection, [
   Rec? rec,
+  Map<String, Object?>? initial,
 ]) => _sheet(
   context,
-  _RecordSheet(store: store, collection: collection, rec: rec),
+  _RecordSheet(
+    store: store,
+    collection: collection,
+    rec: rec,
+    initial: initial,
+  ),
 );
 
 class _RecordSheet extends StatefulWidget {
-  const _RecordSheet({required this.store, required this.collection, this.rec});
+  const _RecordSheet({
+    required this.store,
+    required this.collection,
+    this.rec,
+    this.initial,
+  });
 
   final ConceptStore store;
   final Collection collection;
   final Rec? rec;
+
+  /// Values a new record starts with (a scan's answer, say).
+  final Map<String, Object?>? initial;
 
   @override
   State<_RecordSheet> createState() => _RecordSheetState();
 }
 
 class _RecordSheetState extends State<_RecordSheet> {
-  late final Map<String, Object?> _values = {...?widget.rec?.values};
+  late final Map<String, Object?> _values = {
+    ...?widget.initial,
+    ...?widget.rec?.values,
+  };
   late final Map<String, TextEditingController> _text = {
     for (final f in widget.collection.fields)
       if (f.type == FieldType.text ||
@@ -940,6 +1097,138 @@ class _RecordSheetState extends State<_RecordSheet> {
 
 // ---------------------------------------------------------------- Lists
 
+/// The collections that have a page under Lists: all but the shelf's, which has
+/// a tab of its own.
+List<Collection> _listed(ConceptApp app) => [
+  for (final c in app.collections)
+    if (c.id != app.shelf?.collection &&
+        !(app.shelf?.also.contains(c.id) ?? false))
+      c,
+];
+
+// ---------------------------------------------------------------- Shelf
+
+/// The Shelf tab: the app's shelf collection, shown by the shared shelf.
+class _Shelf extends StatelessWidget {
+  const _Shelf({required this.app, required this.store, required this.now});
+
+  final ConceptApp app;
+  final ConceptStore store;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final shelf = app.shelf!;
+    final c = app.collections.firstWhere((c) => c.id == shelf.collection);
+    final data = store.data;
+    final kinds = [
+      for (final f in c.fields)
+        if (f.key == shelf.kindKey) ...f.options,
+    ];
+    int byKindThenName(Rec a, Rec b) {
+      final ka = kinds.indexOf(a.text(shelf.kindKey));
+      final kb = kinds.indexOf(b.text(shelf.kindKey));
+      return ka != kb
+          ? ka.compareTo(kb)
+          : c
+                .name(a, data)
+                .toLowerCase()
+                .compareTo(c.name(b, data).toLowerCase());
+    }
+
+    final recs = [...data.of(c.id)]..sort(byKindThenName);
+    ShelfItem itemOf(Rec r) => ShelfItem(
+      id: r.id,
+      name: c.name(r, data),
+      kindLabel: r.text(shelf.kindKey),
+      shape: shelf.shape(r),
+      opened: r.date(shelf.openedKey),
+      useBy: r.date(shelf.useByKey),
+      stopped: r.date(shelf.stoppedKey),
+      runningLow: r.text(shelf.lowKey).isNotEmpty,
+    );
+    final items = [for (final r in recs) itemOf(r)];
+    final active = [
+      for (final i in items)
+        if (i.active) i,
+    ];
+    final stopped = [
+      for (final i in items)
+        if (!i.active) i,
+    ];
+    final limit = dayOf(now).add(const Duration(days: 30));
+    final soon = active
+        .where((i) => i.useBy != null && !dayOf(i.useBy!).isAfter(limit))
+        .length;
+    Rec recOf(ShelfItem i) => recs.firstWhere((r) => r.id == i.id);
+
+    return ShelfTab(
+      active: active,
+      stopped: stopped,
+      soonCount: soon,
+      today: now,
+      sky: shelf.sky,
+      fireflies: shelf.fireflies,
+      emptyText: shelf.empty,
+      detail: (item) => [
+        ...?c.detail?.call(recOf(item), data, now).where((s) => s.isNotEmpty),
+        if (item.active && item.runningLow) 'running low',
+        if (!item.active) 'stopped ${shortDate(item.stopped!)}',
+      ].join(' · '),
+      onAdd: () => shelf.onAdd != null
+          ? shelf.onAdd!(context, store, c)
+          : showRecordSheet(context, store, c),
+      onEdit: (item) => showRecordSheet(context, store, c, recOf(item)),
+      leading: [
+        if (c.searchable || shelf.also.isNotEmpty)
+          CardBox(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+            child: Column(
+              children: [
+                if (c.searchable)
+                  ProfileRow(
+                    key: const Key('shelf_search'),
+                    icon: PhosphorIconsThin.magnifyingGlass,
+                    title: 'Do I already own this?',
+                    subtitle: 'Search your shelf',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ListPage(store: store, collection: c),
+                      ),
+                    ),
+                  ),
+                for (final id in shelf.also)
+                  Builder(
+                    builder: (context) {
+                      final other = app.collections.firstWhere(
+                        (x) => x.id == id,
+                      );
+                      return ProfileRow(
+                        key: Key('shelf_also_$id'),
+                        icon: other.icon,
+                        title: other.title,
+                        subtitle: switch (data.of(id).length) {
+                          0 => 'Nothing yet',
+                          1 => '1 saved',
+                          final n => '$n saved',
+                        },
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ListPage(store: store, collection: other),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _Lists extends StatelessWidget {
   const _Lists({required this.app, required this.store, required this.now});
 
@@ -952,7 +1241,7 @@ class _Lists extends StatelessWidget {
     header: const ScreenHeader(title: 'Lists'),
     children: [
       const SizedBox(height: 6),
-      for (final c in app.collections)
+      for (final c in _listed(app))
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: CardBox(
@@ -1130,6 +1419,16 @@ class _Diary extends StatelessWidget {
       children: [
         const SizedBox(height: 6),
         CardBox(
+          key: const Key('diaryCalendar'),
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+          child: MonthCalendar(
+            today: now,
+            marked: (day) => data.days.containsKey(dayKey(day)),
+            onDay: (day) => showDaySheet(context, app, store, day),
+          ),
+        ),
+        const SizedBox(height: 14),
+        CardBox(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1193,6 +1492,10 @@ class _Profile extends StatelessWidget {
     header: const ScreenHeader(title: 'Profile'),
     children: [
       const SizedBox(height: 16),
+      if (app.profileExtras != null) ...[
+        ...app.profileExtras!(context, store),
+        const SizedBox(height: 18),
+      ],
       const SectionLabel('Your data'),
       DataSection(
         backupKey: app.id,

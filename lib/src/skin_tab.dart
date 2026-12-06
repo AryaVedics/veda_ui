@@ -210,7 +210,10 @@ class SkinTabScreen extends StatelessWidget {
                   header: const ScreenHeader(title: 'Skin'),
                   children: [
                     const SizedBox(height: 8),
-                    _Locked(bridge: bridge, onGetMembership: gate.onGetMembership),
+                    _Locked(
+                      bridge: bridge,
+                      onGetMembership: gate.onGetMembership,
+                    ),
                   ],
                 ),
         );

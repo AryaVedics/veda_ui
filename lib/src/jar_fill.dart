@@ -1,5 +1,5 @@
 // A jar's contents, drawn as pieces of one ingredient heaped from the bottom:
-// a soft mound of powder, or grains, round seeds, beans, pods or stars. Véda
+// a soft mound of powder, or grains, round seeds, beans, pods, leaves or stars. Véda
 // Kitchen's region jars and Véda Pantry's shelves both fill their jars with it,
 // so the two kitchens' jars look alike.
 
@@ -8,7 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 
 /// The shapes the pieces take.
-enum JarShape { powder, star, grain, round, pod, bean }
+enum JarShape { powder, star, grain, round, pod, bean, leaf }
 
 /// One ingredient's look in a jar.
 class JarFill {
@@ -76,7 +76,8 @@ void paintJarFill(
     Paint()..color = item.deep.withValues(alpha: 0.75),
   );
   // heaped from the bottom up, row upon row, each a little out of line
-  final step = piece * (item.shape == JarShape.pod ? 0.45 : 0.72);
+  final flat = item.shape == JarShape.pod || item.shape == JarShape.leaf;
+  final step = piece * (flat ? 0.45 : 0.72);
   var row = 0;
   for (
     var y = area.bottom - piece * 0.35;
@@ -134,6 +135,23 @@ void paintJarFill(
             ..close();
           canvas.drawPath(pod, fill);
           canvas.drawPath(pod, edge);
+        case JarShape.leaf:
+          // a pointed leaf with its midrib
+          final leaf = Path()
+            ..moveTo(-piece / 2, 0)
+            ..quadraticBezierTo(0, -piece * 0.4, piece / 2, 0)
+            ..quadraticBezierTo(0, piece * 0.4, -piece / 2, 0)
+            ..close();
+          canvas.drawPath(leaf, fill);
+          canvas.drawPath(leaf, edge);
+          canvas.drawLine(
+            Offset(-piece * 0.46, 0),
+            Offset(piece * 0.44, 0),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 0.5 * k
+              ..color = Color.lerp(item.colour, item.deep, 0.7)!,
+          );
         case JarShape.star:
           for (var p = 0; p < 7; p++) {
             canvas.save();

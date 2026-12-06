@@ -8,12 +8,13 @@ import 'app_colors.dart';
 const kDisplayFont = 'packages/veda_ui/Marcellus';
 
 ThemeData vedaTheme(AppColors colors) {
+  final brightness = colors.light ? Brightness.light : Brightness.dark;
   return ThemeData(
-    brightness: Brightness.dark,
+    brightness: brightness,
     scaffoldBackgroundColor: colors.canvas,
     colorScheme: ColorScheme.fromSeed(
       seedColor: colors.accent,
-      brightness: Brightness.dark,
+      brightness: brightness,
     ).copyWith(surface: colors.canvas),
     extensions: [colors],
     useMaterial3: true,

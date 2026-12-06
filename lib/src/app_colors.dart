@@ -39,6 +39,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.overlay,
     required this.overlayLight,
     this.gleam = false,
+    this.light = false,
+    this.marble = false,
   });
 
   final Color canvas;
@@ -71,6 +73,13 @@ class AppColors extends ThemeExtension<AppColors> {
   /// A polished, metallic base (a copper pot): the backdrop carries a soft
   /// sheen, a bright streak and a bloom of light, as on shiny cookware.
   final bool gleam;
+
+  /// A light palette: dark ink on a pale canvas (the others are dark).
+  final bool light;
+
+  /// White marble with gold veins behind the pages (see [CanvasBackdrop]).
+  /// Always a [light] palette.
+  final bool marble;
 
   static const _accent = Color(0xFFD9B863);
   static const _accentDim = Color(0xFF544019);
@@ -249,6 +258,28 @@ class AppColors extends ThemeExtension<AppColors> {
     overlayLight: _overlayLight,
   );
 
+  /// White marble shot through with gold: a warm white canvas, white cards, deep
+  /// plum ink, and a gold deep enough to read as text on white (the family's
+  /// bright gold fails contrast there).
+  static const marbleWhite = AppColors(
+    canvas: Color(0xFFF8F6F1),
+    canvasDeep: Color(0xFFE8E4DB),
+    card: Color(0xFFFFFFFF),
+    cardSunken: Color(0xFFF0E9DF),
+    accent: Color(0xFFC9A24B),
+    accentDim: Color(0xFFEBDAB0),
+    accentText: Color(0xFF7A5A12),
+    onAccent: Color(0xFF3A1530),
+    textPrimary: Color(0xFF2E1226),
+    textSecondary: Color(0xFF5C3950),
+    textMuted: Color(0xFF7F6074),
+    divider: Color(0xFFE2D2AE),
+    overlay: _overlay,
+    overlayLight: _overlayLight,
+    light: true,
+    marble: true,
+  );
+
   static const all = {
     'midnight': midnight,
     'peacock': peacock,
@@ -259,6 +290,7 @@ class AppColors extends ThemeExtension<AppColors> {
     'henna': henna,
     'copper': copper,
     'moss': moss,
+    'marble': marbleWhite,
   };
 
   @override
@@ -278,6 +310,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? overlay,
     Color? overlayLight,
     bool? gleam,
+    bool? light,
+    bool? marble,
   }) {
     return AppColors(
       canvas: canvas ?? this.canvas,
@@ -295,6 +329,8 @@ class AppColors extends ThemeExtension<AppColors> {
       overlay: overlay ?? this.overlay,
       overlayLight: overlayLight ?? this.overlayLight,
       gleam: gleam ?? this.gleam,
+      light: light ?? this.light,
+      marble: marble ?? this.marble,
     );
   }
 
@@ -318,6 +354,8 @@ class AppColors extends ThemeExtension<AppColors> {
       overlay: l(overlay, other.overlay),
       overlayLight: l(overlayLight, other.overlayLight),
       gleam: t < 0.5 ? gleam : other.gleam,
+      light: t < 0.5 ? light : other.light,
+      marble: t < 0.5 ? marble : other.marble,
     );
   }
 }

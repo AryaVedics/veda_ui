@@ -4,5 +4,6 @@ library;
 
 export 'veda_ui.dart';
 export 'concepts/model.dart';
+export 'concepts/plaque_ledge.dart';
 export 'concepts/scene.dart';
 export 'concepts/screens.dart';

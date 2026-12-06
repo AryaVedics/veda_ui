@@ -26,9 +26,20 @@ class ShelfSky {
     required this.mid,
     required this.bottom,
     required this.bottleTop,
+    this.ink,
+    this.inkSoft,
+    this.inkMuted,
+    this.inkAccent,
+    this.body,
+    this.cap,
   });
 
   final Color top, mid, bottom;
+
+  /// The writing on the sky and the colours of the bottles drawn in it, for a
+  /// palette that is not dark (the others take them from the app's own
+  /// colours, which suit a dark page).
+  final Color? ink, inkSoft, inkMuted, inkAccent, body, cap;
 
   /// The lit top of a bottle's own sky.
   final Color bottleTop;
@@ -39,6 +50,20 @@ class ShelfSky {
     mid: Color(0xFF16305E),
     bottom: Color(0xFF0A1433),
     bottleTop: Color(0xFF2E8294),
+  );
+
+  /// A dressing room's velvet: deep crimson, for an app with a light page.
+  static const velvet = ShelfSky(
+    top: Color(0xFF9A2F55),
+    mid: Color(0xFF5E1634),
+    bottom: Color(0xFF2E0A1C),
+    bottleTop: Color(0xFFB03C68),
+    ink: Color(0xFFFFF3F6),
+    inkSoft: Color(0xFFF1D2DD),
+    inkMuted: Color(0xFFE3B4C4),
+    inkAccent: Color(0xFFF1D58A),
+    body: Color(0xFFF6DDE6),
+    cap: Color(0xFFE8C86A),
   );
 
   /// Hair's: the dark copper of its forest at night.
@@ -202,7 +227,10 @@ class _Ring extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14.5, color: colors.textPrimary),
+              style: TextStyle(
+                fontSize: 14.5,
+                color: sky.ink ?? colors.textPrimary,
+              ),
             ),
             const SizedBox(height: 3),
             Text(
@@ -210,14 +238,20 @@ class _Ring extends StatelessWidget {
                   ? p.kindLabel
                   : '${p.kindLabel} · use by ${shortDate(by)}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11.5, color: colors.textMuted),
+              style: TextStyle(
+                fontSize: 11.5,
+                color: sky.inkMuted ?? colors.textMuted,
+              ),
             ),
             const SizedBox(height: 4),
             GestureDetector(
               onTap: () => onEdit(p),
               child: Text(
                 'Edit',
-                style: TextStyle(fontSize: 12.5, color: colors.accentText),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: sky.inkAccent ?? colors.accentText,
+                ),
               ),
             ),
           ],
@@ -233,7 +267,7 @@ class _Ring extends StatelessWidget {
               fontSize: 40,
               fontFamily: kDisplayFont,
               height: 1.05,
-              color: colors.textPrimary,
+              color: sky.ink ?? colors.textPrimary,
             ),
           ),
           Text(
@@ -241,14 +275,17 @@ class _Ring extends StatelessWidget {
             style: TextStyle(
               fontSize: 10,
               letterSpacing: 1.3,
-              color: colors.textMuted,
+              color: sky.inkMuted ?? colors.textMuted,
             ),
           ),
           if (soonCount > 0) ...[
             const SizedBox(height: 4),
             Text(
               soonCount == 1 ? '1 to use soon' : '$soonCount to use soon',
-              style: TextStyle(fontSize: 12.5, color: colors.accentText),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: sky.inkAccent ?? colors.accentText,
+              ),
             ),
           ],
         ],
@@ -259,7 +296,7 @@ class _Ring extends StatelessWidget {
         style: TextStyle(
           fontSize: 18,
           fontFamily: kDisplayFont,
-          color: colors.textSecondary,
+          color: sky.inkSoft ?? colors.textSecondary,
         ),
       );
     }
@@ -314,8 +351,8 @@ class _Ring extends StatelessWidget {
                             gold: colors.accent,
                             dim: colors.accentDim,
                             line: colors.divider,
-                            body: colors.textSecondary,
-                            cap: colors.accentText,
+                            body: sky.body ?? colors.textSecondary,
+                            cap: sky.cap ?? colors.accentText,
                           ),
                         ),
                       ),
@@ -375,6 +412,116 @@ class _GuidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GuidePainter old) => old.color != color || old.sky != sky;
+}
+
+/// A product in a line drawing, centred on [c]: a [shape] with its cap in
+/// [cap] and the rest in [body]. Only a look: it says nothing about what the
+/// product is.
+void paintBottleShape(
+  Canvas canvas,
+  Offset c,
+  BottleShape shape, {
+  required Color body,
+  required Color cap,
+}) {
+  final capPaint = Paint()..color = cap;
+  final fillBody = Paint()..color = body;
+  final outline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.4
+    ..color = body;
+  RRect box(double l, double t, double r, double b, double rad) =>
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(c.dx + l, c.dy + t, c.dx + r, c.dy + b),
+        Radius.circular(rad),
+      );
+  switch (shape) {
+    case BottleShape.bottle:
+      // cap, neck, body
+      canvas.drawRRect(box(-4.5, -15.5, 4.5, -10.5, 1.6), capPaint);
+      canvas.drawRect(
+        Rect.fromCenter(center: c.translate(0, -8), width: 5, height: 4),
+        fillBody,
+      );
+      canvas.drawRRect(box(-9, -6, 9, 14, 4), outline);
+    case BottleShape.jar:
+      // a wide lid on a short, wide body
+      canvas.drawRRect(box(-10, -11, 10, -6.5, 1.8), capPaint);
+      canvas.drawRRect(box(-10.5, -5, 10.5, 12, 5), outline);
+    case BottleShape.dropper:
+      // a rubber bulb on a narrow neck over a rounded body
+      canvas.drawRRect(box(-3.5, -17, 3.5, -9.5, 3.5), capPaint);
+      canvas.drawRect(
+        Rect.fromCenter(center: c.translate(0, -7.5), width: 7, height: 3),
+        fillBody,
+      );
+      canvas.drawRRect(box(-7.5, -6, 7.5, 14, 6), outline);
+    case BottleShape.spray:
+      // a nozzle and trigger head on a slim can
+      canvas.drawRRect(box(-6.5, -16, 6, -11.5, 1.6), capPaint);
+      canvas.drawRect(
+        Rect.fromCenter(center: c.translate(0, -9), width: 5, height: 4),
+        fillBody,
+      );
+      canvas.drawRRect(box(-8, -7, 8, 14, 3.5), outline);
+    case BottleShape.comb:
+      // a handle and a row of teeth
+      canvas.drawRRect(box(-11, -11, 11, -6, 2), capPaint);
+      final tooth = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round
+        ..color = body;
+      for (var i = 0; i < 6; i++) {
+        final x = -8.5 + i * 3.4;
+        canvas.drawLine(c.translate(x, -4), c.translate(x, 13), tooth);
+      }
+  }
+}
+
+/// One product's drawing on its own, for an app that shows its products
+/// somewhere other than the ring.
+class BottleIcon extends StatelessWidget {
+  const BottleIcon({
+    super.key,
+    required this.shape,
+    required this.body,
+    required this.cap,
+    this.size = 28,
+  });
+
+  final BottleShape shape;
+  final Color body, cap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: CustomPaint(painter: _IconPainter(shape, body, cap)),
+  );
+}
+
+class _IconPainter extends CustomPainter {
+  _IconPainter(this.shape, this.body, this.cap);
+
+  final BottleShape shape;
+  final Color body, cap;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // the drawing is about 34 units tall, a little above its middle
+    final k = size.height / 34;
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2 + 1.5 * k);
+    canvas.scale(k);
+    paintBottleShape(canvas, Offset.zero, shape, body: body, cap: cap);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_IconPainter old) =>
+      old.shape != shape || old.body != body || old.cap != cap;
 }
 
 class _BottlePainter extends CustomPainter {
@@ -440,61 +587,8 @@ class _BottlePainter extends CustomPainter {
   }
 
   /// The product itself, in a line drawing: [shape].
-  void _drawShape(Canvas canvas, Offset c) {
-    final capPaint = Paint()..color = cap;
-    final fillBody = Paint()..color = body;
-    final outline = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = body;
-    RRect box(double l, double t, double r, double b, double rad) =>
-        RRect.fromRectAndRadius(
-          Rect.fromLTRB(c.dx + l, c.dy + t, c.dx + r, c.dy + b),
-          Radius.circular(rad),
-        );
-    switch (shape) {
-      case BottleShape.bottle:
-        // cap, neck, body
-        canvas.drawRRect(box(-4.5, -15.5, 4.5, -10.5, 1.6), capPaint);
-        canvas.drawRect(
-          Rect.fromCenter(center: c.translate(0, -8), width: 5, height: 4),
-          fillBody,
-        );
-        canvas.drawRRect(box(-9, -6, 9, 14, 4), outline);
-      case BottleShape.jar:
-        // a wide lid on a short, wide body
-        canvas.drawRRect(box(-10, -11, 10, -6.5, 1.8), capPaint);
-        canvas.drawRRect(box(-10.5, -5, 10.5, 12, 5), outline);
-      case BottleShape.dropper:
-        // a rubber bulb on a narrow neck over a rounded body
-        canvas.drawRRect(box(-3.5, -17, 3.5, -9.5, 3.5), capPaint);
-        canvas.drawRect(
-          Rect.fromCenter(center: c.translate(0, -7.5), width: 7, height: 3),
-          fillBody,
-        );
-        canvas.drawRRect(box(-7.5, -6, 7.5, 14, 6), outline);
-      case BottleShape.spray:
-        // a nozzle and trigger head on a slim can
-        canvas.drawRRect(box(-6.5, -16, 6, -11.5, 1.6), capPaint);
-        canvas.drawRect(
-          Rect.fromCenter(center: c.translate(0, -9), width: 5, height: 4),
-          fillBody,
-        );
-        canvas.drawRRect(box(-8, -7, 8, 14, 3.5), outline);
-      case BottleShape.comb:
-        // a handle and a row of teeth
-        canvas.drawRRect(box(-11, -11, 11, -6, 2), capPaint);
-        final tooth = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..strokeCap = StrokeCap.round
-          ..color = body;
-        for (var i = 0; i < 6; i++) {
-          final x = -8.5 + i * 3.4;
-          canvas.drawLine(c.translate(x, -4), c.translate(x, 13), tooth);
-        }
-    }
-  }
+  void _drawShape(Canvas canvas, Offset c) =>
+      paintBottleShape(canvas, c, shape, body: body, cap: cap);
 
   @override
   bool shouldRepaint(_BottlePainter old) =>

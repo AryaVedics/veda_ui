@@ -119,6 +119,13 @@ numbers; do not eyeball them.
 
 ## Calendars
 
+- Every app in which the person enters something (a check-in, a log, a diary,
+  a list of days) has a month calendar to look back over it and to fill in or
+  change a past day. Use `MonthCalendar`: a day with something on it carries a
+  dot, a day without is left blank, days to come cannot be tapped, and a tap
+  opens that day's note. The concept apps get it on their Diary tab.
+- On Today, the button that notes the day is part of the centrepiece (a ledge
+  or plaque built into its foot), not a separate button under it.
 - Tapping the month and year in a calendar's header opens a drop-down just
   below it: a year to choose from a list, and the twelve months to pick from.
   It is never a separate page or a row of arrows only. The arrows beside the

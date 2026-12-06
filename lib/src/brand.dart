@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'marble.dart';
 
 class VedaBrand {
   const VedaBrand({
@@ -130,6 +131,18 @@ class CanvasBackdrop extends StatelessWidget {
         stops: const [0, 0.5, 1],
       ),
     );
+    if (colors.marble) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(painter: MarblePainter(colors)),
+            ),
+          ),
+          Positioned.fill(child: child),
+        ],
+      );
+    }
     if (!colors.gleam)
       return DecoratedBox(decoration: decoration, child: child);
     return Stack(

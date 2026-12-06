@@ -170,7 +170,9 @@ void main() {
       return link;
     }
 
-    testWidgets('a non-member sees the lock, and can get a membership', (t) async {
+    testWidgets('a non-member sees the lock, and can get a membership', (
+      t,
+    ) async {
       await still(t);
       final link = await emptyLink();
       var asked = 0;
@@ -239,33 +241,34 @@ void main() {
       expect(find.text('Skin Score, last 30 days'), findsNothing);
     });
 
-    testWidgets('a member sees the tab, told it is included with the membership', (
-      t,
-    ) async {
-      await still(t);
-      final link = await emptyLink();
-      await t.pumpWidget(
-        _app(
-          SkinTabScreen(
-            link: link,
-            bridge: LinkBridge(LinkApp.sleep),
-            lock: SkinTabLock(
-              unlocked: ValueNotifier(true),
-              ready: Future.value(),
-              onGetMembership: () {},
+    testWidgets(
+      'a member sees the tab, told it is included with the membership',
+      (t) async {
+        await still(t);
+        final link = await emptyLink();
+        await t.pumpWidget(
+          _app(
+            SkinTabScreen(
+              link: link,
+              bridge: LinkBridge(LinkApp.sleep),
+              lock: SkinTabLock(
+                unlocked: ValueNotifier(true),
+                ready: Future.value(),
+                onGetMembership: () {},
+              ),
             ),
           ),
-        ),
-      );
-      await t.pump();
-      await t.pump();
-      expect(find.text('See your skin here too'), findsOneWidget);
-      expect(
-        find.textContaining('included with your membership'),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('skinGetMembership')), findsNothing);
-    });
+        );
+        await t.pump();
+        await t.pump();
+        expect(find.text('See your skin here too'), findsOneWidget);
+        expect(
+          find.textContaining('included with your membership'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('skinGetMembership')), findsNothing);
+      },
+    );
 
     testWidgets('nothing flashes up before the membership check ends', (
       t,
