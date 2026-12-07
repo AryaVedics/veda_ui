@@ -30,6 +30,7 @@ enum VedaIcon {
   lifestyle,
   kitchen,
   pantry,
+  biome,
   curio,
   hair,
   garden,
@@ -61,6 +62,7 @@ VedaIcon? vedaIconForApp(String id) => switch (id) {
   'lifestyle' => VedaIcon.lifestyle,
   'kitchen' => VedaIcon.kitchen,
   'pantry' => VedaIcon.pantry,
+  'biome' => VedaIcon.biome,
   'curio' => VedaIcon.curio,
   'hair' => VedaIcon.hair,
   'garden' => VedaIcon.garden,
@@ -217,6 +219,8 @@ class _Pen {
         _kitchen();
       case VedaIcon.pantry:
         _pantry();
+      case VedaIcon.biome:
+        _biome();
       case VedaIcon.curio:
         _curio();
       case VedaIcon.hair:
@@ -439,6 +443,23 @@ class _Pen {
     line(15.6, 9.4, 19.4, 9.4);
     line(5.8, 13, 10.7, 13);
     line(2.5, 21, 21.5, 21);
+  }
+
+  /// Biome: a glass globe on its cradle, a sprig of two leaves growing inside
+  /// and a few microbes drifting over it.
+  void _biome() {
+    shape(circle(12, 10, 8));
+    // the sprig
+    line(12, 15.5, 12, 10.5);
+    shape(leaf(const Offset(12, 13), const Offset(7.8, 10.2), width: 2));
+    shape(leaf(const Offset(12, 11.8), const Offset(16.2, 8.8), width: 2));
+    dot(9.2, 6.4, 0.8);
+    dot(13.4, 5, 0.65);
+    dot(16.6, 12.6, 0.7);
+    // the ground inside, then the stem and foot of the cradle
+    line(6.2, 15.5, 17.8, 15.5);
+    line(12, 18, 12, 21);
+    line(8, 21.4, 16, 21.4);
   }
 
   /// Curio: a capsule, tilted, its two halves meeting in the middle.

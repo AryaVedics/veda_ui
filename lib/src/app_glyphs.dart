@@ -9,7 +9,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'line_icons.dart';
 
 /// The sign of the app called [id] ('skin' for Véda, then 'routine', 'sun',
-/// 'allergy', 'sleep', 'lifestyle', 'kitchen', 'curio', 'hair', 'garden',
+/// 'allergy', 'sleep', 'lifestyle', 'kitchen', 'biome', 'curio', 'hair', 'garden',
 /// 'learn', 'cycle', 'today'), [size] across, in [color] (Véda's medallion
 /// keeps its own gold).
 Widget vedaAppGlyph(String id, Color color, {double size = 22}) {
