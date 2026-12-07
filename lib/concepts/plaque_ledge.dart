@@ -13,6 +13,23 @@ import 'screens.dart';
 /// How tall the ledge is, and how far it laps up over the picture's foot.
 const kPlaqueLedgeHeight = 104.0;
 
+/// The left plaque, when it is not the app's timer.
+class PlaqueAction {
+  const PlaqueAction({
+    required this.icon,
+    required this.label,
+    required this.done,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+
+  /// Lit, as done today.
+  final bool done;
+  final void Function(BuildContext context) onTap;
+}
+
 /// The colours of one app's ledge.
 class PlaqueLook {
   const PlaqueLook({
@@ -43,7 +60,11 @@ class PlaqueLedge extends StatelessWidget {
     required this.store,
     required this.now,
     required this.look,
+    this.first,
   });
+
+  /// The left plaque in place of the timer's (an app with no timer).
+  final PlaqueAction? first;
 
   final ConceptApp app;
   final ConceptStore store;
@@ -54,9 +75,10 @@ class PlaqueLedge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final today = store.data.days[dayKey(now)];
-    final timer = app.timer!;
+    final first = this.first;
+    final timer = first == null ? app.timer! : null;
     final timerDone =
-        timer.check != null && (today?.checks.contains(timer.check) ?? false);
+        timer?.check != null && (today?.checks.contains(timer!.check) ?? false);
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -76,18 +98,28 @@ class PlaqueLedge extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: _Plaque(
-                      look: look,
-                      key: const Key('timerTile'),
-                      icon: timer.icon,
-                      label: timer.title,
-                      done: timerDone,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => TimerPage(spec: timer, store: store),
-                        ),
-                      ),
-                    ),
+                    child: first != null
+                        ? _Plaque(
+                            look: look,
+                            key: const Key('firstPlaque'),
+                            icon: first.icon,
+                            label: first.label,
+                            done: first.done,
+                            onTap: () => first.onTap(context),
+                          )
+                        : _Plaque(
+                            look: look,
+                            key: const Key('timerTile'),
+                            icon: timer!.icon,
+                            label: timer.title,
+                            done: timerDone,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    TimerPage(spec: timer, store: store),
+                              ),
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

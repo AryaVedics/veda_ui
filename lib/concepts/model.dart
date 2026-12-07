@@ -412,7 +412,23 @@ class ConceptApp {
     this.stretch = 0,
     this.pages,
     this.pageScene,
+    this.textScale = 1.0,
+    this.onLoad,
+    this.wrap,
   });
+
+  /// Wraps the whole app, above its pages and sheets: an app lock, say, that
+  /// must cover a dialog left open as well as the page under it.
+  final Widget Function(ConceptStore store, Widget app)? wrap;
+
+  /// Run once the app's data is loaded at start, before anything is shown:
+  /// for an app that keeps files of its own beside the data (photos, say).
+  final void Function(ConceptStore store)? onLoad;
+
+  /// The smallest the app's text is drawn, as a multiple of its usual size: an
+  /// app made for older eyes starts larger. The person's own text-size setting
+  /// still wins when it is larger still.
+  final double textScale;
 
   /// "beauty": the data file, backup and notice keys.
   final String id;

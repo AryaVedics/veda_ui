@@ -19,6 +19,7 @@ Future<void> runConcept(ConceptApp app) async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store = ConceptStore(app.id);
   await store.load();
+  app.onLoad?.call(store);
   runApp(ConceptRoot(app: app, store: store));
 }
 
@@ -51,7 +52,18 @@ class ConceptRoot extends StatelessWidget {
         colorScheme: base.colorScheme.copyWith(error: colors.accentText),
       ),
       scaffoldMessengerKey: vedaMessengerKey,
-      builder: (context, child) => VedaBrandScope(brand: brand, child: child!),
+      builder: (context, child) {
+        final branded = VedaBrandScope(brand: brand, child: child!);
+        final scoped = app.wrap?.call(store, branded) ?? branded;
+        if (app.textScale <= 1) return scoped;
+        final media = MediaQuery.of(context);
+        final own = media.textScaler.scale(1);
+        if (own >= app.textScale) return scoped;
+        return MediaQuery(
+          data: media.copyWith(textScaler: TextScaler.linear(app.textScale)),
+          child: scoped,
+        );
+      },
       home: _Shell(app: app, store: store),
     );
   }

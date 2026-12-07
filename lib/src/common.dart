@@ -268,15 +268,20 @@ class GoldButton extends StatelessWidget {
           ),
         ),
         onPressed: onPressed,
-        child: quiet
-            ? _BreathingLabel(label: label, color: colors.accent)
-            : Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+        // a long label at a large text size shrinks to fit, rather than
+        // running off the button
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: quiet
+              ? _BreathingLabel(label: label, color: colors.accent)
+              : Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
