@@ -22,14 +22,14 @@ const kSharedPatronPerks = <PatronPerk>[
   (
     icon: PhosphorIconsThin.prohibit,
     title: 'No ads',
-    body: 'A calm, uninterrupted app.',
+    body: 'The app, uninterrupted.',
   ),
   (
     icon: PhosphorIconsThin.squaresFour,
     title: 'Every Véda app',
     body:
-        'One membership covers Véda and its companion apps (Véda Cycle and '
-        'Véda Curio are bought separately).',
+        'One membership covers Véda and its companion apps (a few are '
+        'bought separately).',
   ),
   (
     icon: PhosphorIconsThin.heart,
@@ -72,7 +72,7 @@ class SinglePitch {
       (
         icon: PhosphorIconsThin.prohibit,
         title: 'No ads',
-        body: 'A calm, uninterrupted $shortName.',
+        body: '$shortName, uninterrupted.',
       ),
       if (skinTab)
         (
@@ -669,7 +669,7 @@ class _PatronScreenState extends State<PatronScreen> {
     if (single != null) {
       return p.id == kConstellationMonthlyPackageId ||
               p.id == kConstellationAnnualPackageId
-          ? 'Every Véda app (Véda Cycle and Véda Curio are bought separately)'
+          ? 'Every Véda app (a few are bought separately)'
           : single.ownPlanNote;
     }
     return null;
