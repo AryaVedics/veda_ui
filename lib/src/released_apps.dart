@@ -5,7 +5,7 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// Flip on release day: add the app's id here ('learn', 'today', ...).
-const kReleasedAppIds = {'skin', 'routine'};
+const kReleasedAppIds = {'skin', 'routine', 'learn', 'today'};
 
 const kShowUnreleased = bool.fromEnvironment(
   'SHOW_UNRELEASED',

@@ -71,6 +71,8 @@ enum LinkApp {
     publishes: false,
   ),
   hair('hair', 'com.aryavedics.hair.link', 'Véda Hair', 'Hair-care days'),
+  // Véda Learn only publishes: the dates on which the person read.
+  learn('learn', 'com.aryavedics.learn.link', 'Véda Learn', 'Days you read'),
   today(
     'today',
     'com.aryavedics.today.link',

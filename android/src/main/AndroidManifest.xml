@@ -27,6 +27,7 @@
         <package android:name="com.aryavedics.sleep" />
         <package android:name="com.aryavedics.hair" />
         <package android:name="com.aryavedics.today" />
+        <package android:name="com.aryavedics.learn" />
         <provider android:authorities="com.aryavedics.sun.link" />
         <provider android:authorities="com.aryavedics.lifestyle.link" />
         <provider android:authorities="com.aryavedics.cycle.link" />
@@ -34,6 +35,7 @@
         <provider android:authorities="com.aryavedics.skin.link" />
         <provider android:authorities="com.aryavedics.sleep.link" />
         <provider android:authorities="com.aryavedics.hair.link" />
+        <provider android:authorities="com.aryavedics.learn.link" />
     </queries>
 
     <application>

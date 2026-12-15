@@ -162,6 +162,10 @@ will, understandably, want every possible risk removed, and even an optional lin
 4. Add an iPhone pipeline for Cycle (none exists; Codemagic builds Véda only).
 5. Wording in Cycle's privacy policy, the store listing and the "Your data" page must match; checked by us before release.
 
+## Véda Learn publishes its reading days (2026-12-14)
+`LinkApp.learn` publishes only `data.days`, the dates (yyyy-mm-dd, last fortnight) on which the person read, and reads
+no other app. Today shows "Learn: you read today." As everywhere, nothing is shared until the person links it.
+
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
 Store subscriptions belong to one app, so Véda publishes a small `patron` entry over the same local channel as the

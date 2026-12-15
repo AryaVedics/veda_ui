@@ -11,7 +11,7 @@ void main() {
         for (final a in LinkApp.values)
           if (appShown(a.id)) a.id,
       },
-      {'routine', 'skin'},
+      {'routine', 'skin', 'learn', 'today'},
     );
     expect(appShown('cycle'), isFalse);
   });
