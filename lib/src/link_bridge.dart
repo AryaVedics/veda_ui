@@ -25,6 +25,14 @@ import 'veda_link.dart';
 
 /// The apps of the family, with the id each publishes under.
 enum LinkApp {
+  // Véda itself is first: the Link list (and every list built from `values`)
+  // shows the apps in this order, and Véda is the one the others hang off.
+  skin(
+    'skin',
+    'com.aryavedics.skin.link',
+    'Véda',
+    'Skin readings, food and check-ins',
+  ),
   sun('sun', 'com.aryavedics.sun.link', 'Véda Sun', 'Sunscreen and UV days'),
   lifestyle(
     'lifestyle',
@@ -46,12 +54,6 @@ enum LinkApp {
     'com.aryavedics.routine.link',
     'Véda Routine',
     'Products and routine days',
-  ),
-  skin(
-    'skin',
-    'com.aryavedics.skin.link',
-    'Véda',
-    'Skin readings, food and check-ins',
   ),
   // Véda Sleep and Hair share a little (bedtimes and nights; which care was
   // done on which day) when the person turns sharing on. Allergy and Today
