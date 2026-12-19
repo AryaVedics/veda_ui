@@ -1,0 +1,1926 @@
+// Full bodies for the Vedafolk, for comics and pictures where a friend has to
+// do something. The round faces stay the everyday look: these bodies sit under
+// the very same heads (forest_animals.dart).
+//
+// All sizes are in head units: the head is about 1.7 wide, (0, 0) is the
+// ground between the feet, and up is negative.
+import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
+
+import 'package:flutter/material.dart';
+
+import 'forest_animals.dart';
+
+const _ink = Color(0xFF2A211C);
+
+/// Where a friend's hands, feet and head go. Left and right are as seen.
+class ForestPose {
+  const ForestPose({
+    this.handL = const Offset(-0.66, -0.66),
+    this.handR = const Offset(0.66, -0.66),
+    this.footL = const Offset(-0.28, -0.1),
+    this.footR = const Offset(0.28, -0.1),
+    this.sitting = false,
+    this.lean = 0,
+    this.headTilt = 0,
+    this.headShift = 0,
+    this.armsInFront = false,
+    this.tailLeft = false,
+    this.turn = 0,
+    this.face,
+  });
+
+  final Offset handL, handR, footL, footR;
+  final bool sitting;
+
+  /// Turns in radians: the whole friend about the feet, and the head alone.
+  final double lean, headTilt;
+
+  /// Moves the head sideways, so two round faces fit above a close hug.
+  final double headShift;
+
+  /// Draws the arms over the face, for holding something up.
+  final bool armsInFront;
+
+  /// The tail shows on the right unless this is set.
+  final bool tailLeft;
+
+  /// Turns the body side-on while the face still looks out: -1 faces left,
+  /// 1 faces right, 0 faces the front. Draw the arms separately.
+  final double turn;
+
+  /// For a friend drawn side-on: -1 looks left, 1 right, whatever the arms do.
+  final double? face;
+
+  double get torsoY => sitting ? -0.62 : -0.86;
+  double get headY => sitting ? -1.6 : -1.86;
+
+  static const stand = ForestPose();
+  static const wave = ForestPose(handR: Offset(1.12, -1.5), headTilt: 0.07);
+  static const walk = ForestPose(
+    handL: Offset(-0.76, -0.82),
+    handR: Offset(0.6, -0.6),
+    footL: Offset(-0.36, -0.1),
+    footR: Offset(0.4, -0.26),
+    lean: 0.06,
+  );
+  static const sit = ForestPose(
+    sitting: true,
+    handL: Offset(-0.3, -0.5),
+    handR: Offset(0.3, -0.5),
+  );
+
+  /// Both paws together in front, around whatever is held.
+  static const hold = ForestPose(
+    handL: Offset(-0.26, -0.68),
+    handR: Offset(0.2, -0.88),
+  );
+  static const pointLeft = ForestPose(
+    handL: Offset(-1.12, -1.04),
+    headTilt: -0.06,
+  );
+  static const cheer = ForestPose(
+    handL: Offset(-1.1, -1.62),
+    handR: Offset(1.1, -1.62),
+  );
+}
+
+enum _Tail {
+  none,
+  striped,
+  spotted,
+  thin,
+  bushy,
+  ringed,
+  puff,
+  flowing,
+  feathers,
+}
+
+/// What a friend has at the end of a leg.
+enum _Feet { paws, hooves, cloven, fins, claws }
+
+/// What a friend carries on the back.
+enum _Back { none, wings, humps, shoulder, fan }
+
+enum _Marks { none, stripes, rosettes, band, dorsal, scallops, bars }
+
+/// One friend's colours, build and markings.
+class _Coat {
+  const _Coat({
+    required this.torso,
+    required this.belly,
+    required this.limb,
+    required this.edge,
+    required this.paw,
+    required this.pad,
+    required this.eye,
+    required this.lid,
+    this.lidSize = 0.1,
+    this.lash = _ink,
+    this.width = 1.22,
+    this.arm = 0.3,
+    this.leg = 0.4,
+    this.lift = 0,
+    this.nails = false,
+    this.socks = false,
+    this.plainSoles = false,
+    this.goesBehind = false,
+    this.marks = _Marks.none,
+    this.tail = _Tail.none,
+    this.tip = _ink,
+    this.feet = _Feet.paws,
+    this.back = _Back.none,
+    this.fluff,
+    this.floats = false,
+    this.flippers = false,
+    this.headScale = 1,
+    this.lashWidth = 0.11,
+    this.profile,
+  });
+
+  final Color torso, belly, limb, edge, paw, pad, lid, lash, tip;
+
+  /// Where the right eye is on the face, for closing it.
+  final Offset eye;
+  final double lidSize, width, arm, leg;
+
+  /// Raises a head with a long chin or a mane, so the body still shows.
+  final double lift;
+
+  final bool nails, socks, plainSoles, goesBehind;
+  final _Marks marks;
+  final _Tail tail;
+  final _Feet feet;
+  final _Back back;
+
+  /// A second tone for a woolly outline.
+  final Color? fluff;
+
+  /// Goes a little above the ground when walking.
+  final bool floats;
+
+  /// Smooth flippers rather than feathered wings.
+  final bool flippers;
+
+  final double headScale, lashWidth;
+
+  /// For a friend whose face is drawn from the side.
+  final _Profile? profile;
+
+  bool get sideFace => feet == _Feet.fins || profile != null;
+
+  bool get hoofed => feet == _Feet.hooves || feet == _Feet.cloven;
+}
+
+/// How a long-necked bird is put together, seen facing right.
+class _Profile {
+  const _Profile({
+    required this.neck,
+    required this.body,
+    required this.size,
+    this.tilt = -0.25,
+    this.drop = 0.5,
+    this.leg = 0.09,
+  });
+
+  /// How far the head sits forward, so that the neck meets the body.
+  final double neck;
+  final Offset body;
+  final Size size;
+  final double tilt;
+
+  /// How far everything comes down when sitting.
+  final double drop;
+  final double leg;
+}
+
+/// The bodies of all the friends but Milo the monkey, who is resting.
+const _coats = {
+  ForestAnimal.tiger: _Coat(
+    torso: Color(0xFFF0A24A),
+    belly: Color(0xFFFFF1DA),
+    limb: Color(0xFFF0A24A),
+    edge: Color(0xFFD98835),
+    paw: Color(0xFFFFF1DA),
+    pad: Color(0xFFF2B09A),
+    eye: Offset(0.31, -0.06),
+    lid: Color(0xFFF0A24A),
+    width: 1.08,
+    tail: _Tail.striped,
+    marks: _Marks.stripes,
+  ),
+  ForestAnimal.elephant: _Coat(
+    torso: Color(0xFF9DAAB8),
+    belly: Color(0xFFB9C4CF),
+    limb: Color(0xFF9DAAB8),
+    edge: Color(0xFF7F8D9C),
+    paw: Color(0xFF9DAAB8),
+    pad: Color(0xFFF2B7B7),
+    eye: Offset(0.31, -0.14),
+    lid: Color(0xFF9DAAB8),
+    leg: 0.46,
+    nails: true,
+    goesBehind: true,
+    tail: _Tail.thin,
+    tip: Color(0xFF5C6875),
+  ),
+  ForestAnimal.panda: _Coat(
+    torso: Color(0xFFFBF7EF),
+    belly: Color(0xFFFBF7EF),
+    limb: Color(0xFF2F2F33),
+    edge: Color(0xFF4A4A51),
+    paw: Color(0xFF2F2F33),
+    pad: Color(0xFF8A7F82),
+    eye: Offset(0.42, 0),
+    lid: Color(0xFF2F2F33),
+    lidSize: 0.16,
+    lash: Color(0xFFFBF7EF),
+    marks: _Marks.band,
+  ),
+  ForestAnimal.lion: _Coat(
+    torso: Color(0xFFF2C06B),
+    belly: Color(0xFFFFF0CF),
+    limb: Color(0xFFF2C06B),
+    edge: Color(0xFFD6A04C),
+    paw: Color(0xFFFFF0CF),
+    pad: Color(0xFFF2B09A),
+    eye: Offset(0.25, -0.1),
+    lid: Color(0xFFF2C06B),
+    width: 1.14,
+    lift: 0.1,
+    tail: _Tail.thin,
+    tip: Color(0xFFB7692E),
+  ),
+  ForestAnimal.bear: _Coat(
+    torso: Color(0xFF9A6A47),
+    belly: Color(0xFFE2C39A),
+    limb: Color(0xFF9A6A47),
+    edge: Color(0xFF7D5336),
+    paw: Color(0xFF9A6A47),
+    pad: Color(0xFFE2C39A),
+    eye: Offset(0.29, -0.1),
+    lid: Color(0xFF9A6A47),
+    width: 1.26,
+  ),
+  ForestAnimal.hippo: _Coat(
+    torso: Color(0xFF9AA3C4),
+    belly: Color(0xFFD2D7EA),
+    limb: Color(0xFF9AA3C4),
+    edge: Color(0xFF7C86AA),
+    paw: Color(0xFF9AA3C4),
+    pad: Color(0xFFF2B9C8),
+    eye: Offset(0.36, -0.36),
+    lid: Color(0xFF9AA3C4),
+    lidSize: 0.14,
+    width: 1.36,
+    leg: 0.46,
+    nails: true,
+    lift: 0.05,
+    tail: _Tail.thin,
+    tip: Color(0xFF6E779B),
+  ),
+  ForestAnimal.fox: _Coat(
+    torso: Color(0xFFEE8A3C),
+    belly: Color(0xFFFFF2DE),
+    limb: Color(0xFFEE8A3C),
+    edge: Color(0xFFCC6F28),
+    paw: Color(0xFF4B3A33),
+    pad: Color(0xFFA88A7E),
+    eye: Offset(0.42, -0.1),
+    lid: Color(0xFFEE8A3C),
+    width: 1.04,
+    lift: 0.18,
+    socks: true,
+    tail: _Tail.bushy,
+    tip: Color(0xFFFFF2DE),
+  ),
+  ForestAnimal.redPanda: _Coat(
+    torso: Color(0xFFC2532F),
+    belly: Color(0xFF3B2A28),
+    limb: Color(0xFF3B2A28),
+    edge: Color(0xFF5A4541),
+    paw: Color(0xFF3B2A28),
+    pad: Color(0xFF9A7A72),
+    eye: Offset(0.29, -0.1),
+    lid: Color(0xFFC2532F),
+    tail: _Tail.ringed,
+    tip: Color(0xFFE39A6B),
+  ),
+  ForestAnimal.polarBear: _Coat(
+    torso: Color(0xFFF6F8FC),
+    belly: Color(0xFFFFFFFF),
+    limb: Color(0xFFF6F8FC),
+    edge: Color(0xFFBFCDDF),
+    paw: Color(0xFFF6F8FC),
+    pad: Color(0xFF8E97A6),
+    eye: Offset(0.3, -0.1),
+    lid: Color(0xFFF6F8FC),
+    width: 1.28,
+  ),
+  ForestAnimal.koala: _Coat(
+    torso: Color(0xFF9EA3AA),
+    belly: Color(0xFFD3D4D6),
+    limb: Color(0xFF9EA3AA),
+    edge: Color(0xFF80858D),
+    paw: Color(0xFF9EA3AA),
+    pad: Color(0xFF5A565B),
+    eye: Offset(0.3, -0.12),
+    lid: Color(0xFF9EA3AA),
+    goesBehind: true,
+  ),
+  ForestAnimal.orangutan: _Coat(
+    torso: Color(0xFFC9682D),
+    belly: Color(0xFFE08A45),
+    limb: Color(0xFFC9682D),
+    edge: Color(0xFFA94F1E),
+    paw: Color(0xFFE6B488),
+    pad: Color(0xFFD59A68),
+    eye: Offset(0.25, -0.1),
+    lid: Color(0xFFE6B488),
+    plainSoles: true,
+    width: 1.26,
+    arm: 0.33,
+    lift: 0.06,
+  ),
+  ForestAnimal.gorilla: _Coat(
+    torso: Color(0xFF3F3F49),
+    belly: Color(0xFF6B6672),
+    limb: Color(0xFF3F3F49),
+    edge: Color(0xFF5E5E6B),
+    paw: Color(0xFF6B6672),
+    pad: Color(0xFF8C848E),
+    eye: Offset(0.23, -0.05),
+    lid: Color(0xFF3F3F49),
+    lash: Color(0xFFD8D2DA),
+    plainSoles: true,
+    width: 1.38,
+    arm: 0.37,
+    leg: 0.44,
+  ),
+  ForestAnimal.capybara: _Coat(
+    torso: Color(0xFFA67B50),
+    belly: Color(0xFFCDA97E),
+    limb: Color(0xFFA67B50),
+    edge: Color(0xFF8A6340),
+    paw: Color(0xFF8A6340),
+    pad: Color(0xFFCDA97E),
+    eye: Offset(0.43, -0.14),
+    lid: Color(0xFFA67B50),
+    width: 1.34,
+  ),
+  ForestAnimal.jaguar: _Coat(
+    torso: Color(0xFFE8B24E),
+    belly: Color(0xFFFFF1D6),
+    limb: Color(0xFFE8B24E),
+    edge: Color(0xFFC9923A),
+    paw: Color(0xFFFFF1D6),
+    pad: Color(0xFFF2B09A),
+    eye: Offset(0.32, -0.06),
+    lid: Color(0xFFE8B24E),
+    width: 1.14,
+    tail: _Tail.spotted,
+    tip: Color(0xFF4A3322),
+    marks: _Marks.rosettes,
+  ),
+  ForestAnimal.wolf: _Coat(
+    torso: Color(0xFF8B949B),
+    belly: Color(0xFFE9E3D6),
+    limb: Color(0xFF8B949B),
+    edge: Color(0xFF6B747B),
+    paw: Color(0xFFE9E3D6),
+    pad: Color(0xFF5C646B),
+    eye: Offset(0.32, -0.22),
+    lid: Color(0xFF5C646B),
+    lidSize: 0.15,
+    lift: 0.22,
+    tail: _Tail.bushy,
+    tip: Color(0xFF5C646B),
+  ),
+  ForestAnimal.llama: _Coat(
+    torso: Color(0xFFEAD9BE),
+    belly: Color(0xFFF7EEDC),
+    limb: Color(0xFFEAD9BE),
+    edge: Color(0xFFC8AE86),
+    paw: Color(0xFF8A6F52),
+    pad: Color(0xFFC8AE86),
+    eye: Offset(0.31, -0.14),
+    lid: Color(0xFFEAD9BE),
+    width: 1.12,
+    arm: 0.28,
+    leg: 0.34,
+    lift: 0.1,
+    feet: _Feet.cloven,
+    fluff: Color(0xFFF3E7D2),
+    tail: _Tail.puff,
+  ),
+  ForestAnimal.horse: _Coat(
+    torso: Color(0xFFE2B462),
+    belly: Color(0xFFF6E2BC),
+    limb: Color(0xFFE2B462),
+    edge: Color(0xFFC2934A),
+    paw: Color(0xFF7A5238),
+    pad: Color(0xFFC2934A),
+    eye: Offset(0.46, -0.1),
+    lid: Color(0xFFE2B462),
+    width: 1.1,
+    arm: 0.28,
+    leg: 0.36,
+    lift: 0.26,
+    feet: _Feet.hooves,
+    back: _Back.wings,
+    tail: _Tail.flowing,
+    tip: Color(0xFFFFF0D2),
+    floats: true,
+  ),
+  ForestAnimal.camel: _Coat(
+    torso: Color(0xFF8E6B46),
+    belly: Color(0xFFB48B5C),
+    limb: Color(0xFF8E6B46),
+    edge: Color(0xFF6D4F33),
+    paw: Color(0xFF4F3A28),
+    pad: Color(0xFF6D4F33),
+    eye: Offset(0.34, -0.12),
+    lid: Color(0xFFCDA672),
+    width: 1.22,
+    arm: 0.31,
+    leg: 0.38,
+    lift: 0.36,
+    feet: _Feet.cloven,
+    back: _Back.humps,
+    fluff: Color(0xFF7D5C3C),
+    tail: _Tail.thin,
+    tip: Color(0xFF6D4F33),
+  ),
+  ForestAnimal.onager: _Coat(
+    torso: Color(0xFFCFA070),
+    belly: Color(0xFFF6EAD3),
+    limb: Color(0xFFCFA070),
+    edge: Color(0xFFA67B4E),
+    paw: Color(0xFF5A4030),
+    pad: Color(0xFFA67B4E),
+    eye: Offset(0.3, -0.12),
+    lid: Color(0xFFF6EAD3),
+    width: 1.1,
+    arm: 0.28,
+    leg: 0.35,
+    lift: 0.24,
+    feet: _Feet.hooves,
+    marks: _Marks.dorsal,
+    tail: _Tail.thin,
+    tip: Color(0xFF6E4E34),
+  ),
+  ForestAnimal.bison: _Coat(
+    torso: Color(0xFF8A6A4A),
+    belly: Color(0xFF8A6A4A),
+    limb: Color(0xFF5B3E2A),
+    edge: Color(0xFF3F2B1E),
+    paw: Color(0xFF2E211A),
+    pad: Color(0xFF3F2B1E),
+    eye: Offset(0.31, -0.1),
+    lid: Color(0xFF8A6A4A),
+    width: 1.42,
+    arm: 0.35,
+    leg: 0.42,
+    lift: 0.34,
+    feet: _Feet.cloven,
+    back: _Back.shoulder,
+    marks: _Marks.band,
+    tail: _Tail.thin,
+    tip: Color(0xFF3F2B1E),
+  ),
+  ForestAnimal.dolphin: _Coat(
+    torso: Color(0xFF6FA2C8),
+    belly: Color(0xFFEAF3F8),
+    limb: Color(0xFF5887AF),
+    edge: Color(0xFF4A7699),
+    paw: Color(0xFF5887AF),
+    pad: Color(0xFF4A7699),
+    eye: Offset(0.163, -0.032),
+    lid: Color(0xFF6FA2C8),
+    lidSize: 0.125,
+    feet: _Feet.fins,
+    floats: true,
+  ),
+  ForestAnimal.peacock: _Coat(
+    torso: Color(0xFF2873B3),
+    belly: Color(0xFF2873B3),
+    limb: Color(0xFF2F80C8),
+    edge: Color(0xFF1F5C94),
+    paw: Color(0xFF63C3EA),
+    pad: Color(0xFFE8B84A),
+    eye: Offset(0.26, 0.07),
+    lid: Color(0xFF2F80C8),
+    feet: _Feet.claws,
+    lidSize: 0.165,
+    width: 1.14,
+    lift: 0.16,
+    headScale: 1.3,
+    back: _Back.fan,
+    goesBehind: true,
+  ),
+  ForestAnimal.owl: _Coat(
+    torso: Color(0xFF6C4F73),
+    belly: Color(0xFFEBDDBF),
+    limb: Color(0xFF6C4F73),
+    edge: Color(0xFF4E3A56),
+    paw: Color(0xFF8E7196),
+    pad: Color(0xFFE59A3A),
+    eye: Offset(0.38, -0.02),
+    lid: Color(0xFFEBDDBF),
+    feet: _Feet.claws,
+    lidSize: 0.365,
+    lashWidth: 0.2,
+    width: 1.3,
+    lift: 0.12,
+    headScale: 0.88,
+    marks: _Marks.scallops,
+    tail: _Tail.feathers,
+    tip: Color(0xFF5A4161),
+  ),
+  ForestAnimal.kiwi: _Coat(
+    torso: Color(0xFF8C6B44),
+    belly: Color(0xFFB18C5C),
+    limb: Color(0xFF8C6B44),
+    edge: Color(0xFF6C5032),
+    paw: Color(0xFFA9875A),
+    pad: Color(0xFFD8BC86),
+    eye: Offset(0.31, -0.12),
+    lid: Color(0xFFB18C5C),
+    feet: _Feet.claws,
+    width: 1.26,
+    arm: 0.22,
+    lift: 0.14,
+    fluff: Color(0xFF7B5D3A),
+  ),
+  ForestAnimal.penguin: _Coat(
+    torso: Color(0xFF2B2E3A),
+    belly: Color(0xFFFAFAF7),
+    limb: Color(0xFF2B2E3A),
+    edge: Color(0xFF4A4F62),
+    paw: Color(0xFF2B2E3A),
+    pad: Color(0xFFF2A23C),
+    eye: Offset(0.25, -0.1),
+    lid: Color(0xFFFAFAF7),
+    feet: _Feet.claws,
+    width: 1.3,
+    lift: 0.04,
+    flippers: true,
+  ),
+  ForestAnimal.falcon: _Coat(
+    torso: Color(0xFF627086),
+    belly: Color(0xFFF5ECDD),
+    limb: Color(0xFF627086),
+    edge: Color(0xFF465266),
+    paw: Color(0xFF465266),
+    pad: Color(0xFFF1CA4F),
+    eye: Offset(0.31, -0.1),
+    lid: Color(0xFFF5ECDD),
+    feet: _Feet.claws,
+    lidSize: 0.16,
+    width: 1.18,
+    lift: 0.16,
+    marks: _Marks.bars,
+    tail: _Tail.feathers,
+    tip: Color(0xFF465266),
+  ),
+  ForestAnimal.crane: _Coat(
+    torso: Color(0xFFFBFBF8),
+    belly: Color(0xFFFFFFFF),
+    limb: Color(0xFFFBFBF8),
+    edge: Color(0xFFC3CAD3),
+    paw: Color(0xFF2E2D33),
+    pad: Color(0xFF5F5D66),
+    eye: Offset(-0.304, -0.348),
+    lid: Color(0xFFFBFBF8),
+    feet: _Feet.claws,
+    lidSize: 0.085,
+    lashWidth: 0.08,
+    lift: 0.36,
+    headScale: 1.15,
+    goesBehind: true,
+    tip: Color(0xFF2E2D33),
+    profile: _Profile(
+      neck: 0.32,
+      body: Offset(-0.14, -1.0),
+      size: Size(1.2, 0.82),
+    ),
+  ),
+  ForestAnimal.stork: _Coat(
+    torso: Color(0xFFFBFBF8),
+    belly: Color(0xFFFFFFFF),
+    limb: Color(0xFFFBFBF8),
+    edge: Color(0xFFC3CAD3),
+    paw: Color(0xFF2E2D33),
+    pad: Color(0xFFE0523A),
+    eye: Offset(-0.164, -0.352),
+    lid: Color(0xFFFBFBF8),
+    feet: _Feet.claws,
+    lidSize: 0.09,
+    lashWidth: 0.08,
+    lift: 0.44,
+    goesBehind: true,
+    tip: Color(0xFFFBFBF8),
+    profile: _Profile(
+      neck: 0.36,
+      body: Offset(-0.34, -1.0),
+      size: Size(1.16, 0.84),
+    ),
+  ),
+  ForestAnimal.monal: _Coat(
+    torso: Color(0xFF6A55D6),
+    belly: Color(0xFF453A9E),
+    limb: Color(0xFF3F7FE0),
+    edge: Color(0xFF2F62B8),
+    paw: Color(0xFF2FA8A0),
+    pad: Color(0xFFC9B48C),
+    eye: Offset(-0.007, -0.293),
+    lid: Color(0xFF3F7FE0),
+    feet: _Feet.claws,
+    lidSize: 0.135,
+    lashWidth: 0.08,
+    lift: 0.06,
+    headScale: 1.2,
+    goesBehind: true,
+    tip: Color(0xFFC77B3A),
+    profile: _Profile(
+      neck: 0.26,
+      body: Offset(-0.1, -0.82),
+      size: Size(1.36, 1.06),
+      tilt: -0.2,
+      drop: 0.28,
+      leg: 0.12,
+    ),
+  ),
+};
+
+bool hasForestBody(ForestAnimal animal) => _coats.containsKey(animal);
+
+/// The middle of the face, for placing speech bubbles and the like.
+Offset forestHeadAt(
+  Offset ground,
+  double radius,
+  ForestPose pose, {
+  ForestAnimal? animal,
+}) {
+  final coat = _coats[animal];
+  final at = coat == null
+      ? Offset(pose.headShift, pose.headY)
+      : _headAt(coat, pose);
+  final x = at.dx * radius, y = at.dy * radius;
+  final c = math.cos(pose.lean), s = math.sin(pose.lean);
+  return ground + Offset(x * c - y * s, x * s + y * c);
+}
+
+Offset _headAt(_Coat coat, ForestPose pose) {
+  final side = coat.profile;
+  // a long-necked bird comes down by the length of the legs
+  final drop = side != null && pose.sitting
+      ? side.drop - (ForestPose.sit.headY - ForestPose.stand.headY)
+      : 0.0;
+  return Offset(
+    pose.headShift + (side == null ? 0 : side.neck * _facing(pose)),
+    pose.headY - coat.lift + drop,
+  );
+}
+
+/// Draws a whole friend standing at [ground]. [happy] closes the eyes in a
+/// smile; [held] draws something, in head units, under the paws.
+void paintForestFriend(
+  Canvas canvas,
+  ForestAnimal animal,
+  Offset ground,
+  double radius, {
+  bool special = false,
+  ForestPose pose = ForestPose.stand,
+  bool happy = false,
+  void Function(Canvas canvas)? held,
+}) {
+  final coat = _coats[animal]!;
+  canvas.save();
+  canvas.translate(ground.dx, ground.dy);
+  canvas.scale(radius);
+  _shadow(canvas);
+  canvas.rotate(pose.lean);
+  if (coat.floats && pose.footR.dy < -0.2) canvas.translate(0, -0.2);
+  if (coat.feet == _Feet.fins) {
+    _finned(canvas, animal, coat, pose, happy: happy, held: held);
+    canvas.restore();
+    return;
+  }
+
+  if (coat.profile != null) {
+    _longNecked(canvas, animal, coat, pose, happy: happy, held: held);
+    canvas.restore();
+    return;
+  }
+
+  canvas.save();
+  if (pose.tailLeft) canvas.scale(-1, 1);
+  _tail(canvas, coat, pose);
+  canvas.restore();
+  if (pose.turn != 0) {
+    _sideBody(canvas, coat, pose);
+  } else {
+    _onBack(canvas, coat, pose);
+    if (!pose.sitting) {
+      _leg(canvas, coat, -1, pose.footL);
+      _leg(canvas, coat, 1, pose.footR);
+    }
+    _torso(canvas, coat, pose.torsoY);
+  }
+  if (pose.sitting) {
+    _sole(canvas, coat, -1);
+    _sole(canvas, coat, 1);
+  }
+
+  // a raised arm goes over the cheek or ear, a lowered one tucks under the chin
+  final raisedL = pose.armsInFront || pose.handL.dy < pose.headY + 0.75;
+  final raisedR = pose.armsInFront || pose.handR.dy < pose.headY + 0.75;
+  if (held == null) {
+    if (!raisedL) _arm(canvas, coat, -1, pose.handL, pose);
+    if (!raisedR) _arm(canvas, coat, 1, pose.handR, pose);
+  }
+
+  _head(canvas, animal, pose, special: special, happy: happy);
+
+  if (held != null) held(canvas);
+  if (raisedL || held != null) {
+    _arm(canvas, coat, -1, pose.handL, pose);
+  }
+  if (raisedR || held != null) {
+    _arm(canvas, coat, 1, pose.handR, pose);
+  }
+  canvas.restore();
+}
+
+void _head(
+  Canvas canvas,
+  ForestAnimal animal,
+  ForestPose pose, {
+  required bool special,
+  required bool happy,
+}) {
+  canvas.save();
+  final coat = _coats[animal]!, at = _headAt(coat, pose);
+  canvas.translate(at.dx, at.dy + 0.6);
+  canvas.rotate(pose.headTilt);
+  canvas.translate(0, -0.6);
+  canvas.scale(
+    coat.headScale * (coat.sideFace ? _facing(pose) : 1),
+    coat.headScale,
+  );
+  paintAnimalHead(
+    canvas,
+    animal,
+    Offset.zero,
+    1,
+    special: special,
+    holding: false,
+  );
+  if (happy) _happyEyes(canvas, coat, special);
+  canvas.restore();
+}
+
+void _shadow(Canvas canvas) => canvas.drawOval(
+  Rect.fromCenter(center: Offset.zero, width: 1.5, height: 0.24),
+  Paint()
+    ..color = const Color(0x40000000)
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.06),
+);
+
+/// Two friends side by side with their arms around each other. [ground] is the
+/// point between them.
+void paintForestHug(
+  Canvas canvas,
+  ForestAnimal left,
+  ForestAnimal right,
+  Offset ground,
+  double radius, {
+  bool leftSpecial = false,
+  bool rightSpecial = false,
+}) {
+  const gap = 0.62;
+  final pair = [(right, rightSpecial, 1.0), (left, leftSpecial, -1.0)];
+  // big ears, beaks and fans go behind the other face, not over it
+  final order = _coats[left]!.goesBehind ? pair.reversed : pair;
+  // the bodies face each other while the faces look out
+  final beaks = _coats[left]!.profile != null && _coats[right]!.profile != null;
+  ForestPose pose(double s) => ForestPose(
+    turn: -s,
+    tailLeft: s < 0,
+    headShift: s * 0.32,
+    // two long beaks point up and meet, as storks do when they greet
+    headTilt: s * (beaks ? 0.32 : -0.1),
+  );
+  canvas.save();
+  canvas.translate(ground.dx, ground.dy);
+  canvas.scale(radius);
+  for (final (animal, special, s) in order) {
+    canvas.save();
+    canvas.translate(s * gap, 0);
+    _shadow(canvas);
+    canvas.save();
+    if (s < 0) canvas.scale(-1, 1);
+    _tail(canvas, _coats[animal]!, pose(s));
+    canvas.restore();
+    if (_coats[animal]!.feet == _Feet.fins) {
+      _finnedBody(canvas, _coats[animal]!, pose(s));
+    } else if (_coats[animal]!.profile != null) {
+      // the neck runs down into the body, so the head is drawn first
+      _head(canvas, animal, pose(s), special: special, happy: true);
+      _longNeckedBody(canvas, _coats[animal]!, pose(s));
+    } else {
+      _sideBody(canvas, _coats[animal]!, pose(s));
+    }
+    canvas.restore();
+  }
+  // each shows the near arm, from the shoulder to the other's side; the
+  // shoulders tuck in under the chins
+  for (final (animal, s, y) in [(right, 1.0, -0.66), (left, -1.0, -0.86)]) {
+    _limb(
+      canvas,
+      _coats[animal]!,
+      Offset(s * (gap + 0.06), -1.0),
+      Offset(s * (gap - 0.12), y + 0.08),
+      Offset(-s * 0.2, y),
+      joined: true,
+    );
+  }
+  for (final (animal, special, s) in order) {
+    if (_coats[animal]!.profile != null) continue;
+    canvas.save();
+    canvas.translate(s * gap, 0);
+    _head(canvas, animal, pose(s), special: special, happy: true);
+    canvas.restore();
+  }
+  canvas.restore();
+}
+
+/// A bamboo shoot with three leaves, the third one a little greener.
+void paintBamboo(Canvas canvas, Offset from, Offset to, {double width = 0.11}) {
+  final line = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(
+    from,
+    to,
+    line
+      ..strokeWidth = width
+      ..color = const Color(0xFF7FB06A),
+  );
+  final along = to - from;
+  final side = Offset(-along.dy, along.dx) / along.distance;
+  for (final t in [0.3, 0.6, 0.85]) {
+    final at = from + along * t;
+    canvas.drawLine(
+      at - side * width * 0.5,
+      at + side * width * 0.5,
+      line
+        ..strokeWidth = width * 0.25
+        ..color = const Color(0xFF5E9050),
+    );
+  }
+  final angle = along.direction;
+  for (final (t, turn, colour) in [
+    (0.75, 0.8, const Color(0xFF8FBF73)),
+    (0.92, -0.75, const Color(0xFF8FBF73)),
+    (1.0, 0.1, const Color(0xFF4FA646)),
+  ]) {
+    final at = from + along * t;
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    canvas.rotate(angle + turn);
+    final l = width * 4.2, w = width * 0.85;
+    canvas.drawPath(
+      Path()
+        ..quadraticBezierTo(l * 0.4, -w, l, 0)
+        ..quadraticBezierTo(l * 0.4, w, 0, 0),
+      Paint()..color = colour,
+    );
+    canvas.restore();
+  }
+}
+
+/// Thalassa and the long-necked birds are always in profile. Each looks the way they point or turn, and
+/// waves with the flipper behind them, clear of the beak.
+double _facing(ForestPose pose) => pose.face != null
+    ? pose.face!
+    : pose.turn != 0
+    ? pose.turn
+    : pose.handL.dx < -1 && pose.handR.dx < 1 ||
+          pose.handR.dy < -1.3 && pose.handL.dy > -1.3
+    ? -1
+    : 1;
+
+/// A crane, a stork or a monal: a small head on a long neck.
+void _longNecked(
+  Canvas canvas,
+  ForestAnimal animal,
+  _Coat coat,
+  ForestPose pose, {
+  required bool happy,
+  void Function(Canvas canvas)? held,
+}) {
+  final face = _facing(pose), side = coat.profile!;
+  final near = face > 0 ? pose.handL : Offset(-pose.handR.dx, pose.handR.dy);
+  final far = face > 0 ? pose.handR : Offset(-pose.handL.dx, pose.handL.dy);
+  final down = Offset(0, pose.sitting ? side.drop : 0);
+  void wing(Offset from, Offset to) {
+    canvas.save();
+    canvas.scale(face, 1);
+    final out = to.dx < from.dx ? -0.06 : 0.06;
+    _wing(
+      canvas,
+      coat,
+      from,
+      Offset.lerp(from, to, 0.5)! + Offset(out, 0.1),
+      to,
+    );
+    canvas.restore();
+  }
+
+  final nearAt = side.body + down + const Offset(0.1, -0.12);
+  final farAt = side.body + down + const Offset(0.36, -0.14);
+  // at rest the near wing lies folded along the back, and the other is hidden
+  // behind the body; both unfold smoothly from there
+  double lifted(Offset hand) {
+    final t = ((-0.68 - hand.dy) / 0.35).clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
+
+  final rest = side.body + down + Offset(-side.size.width * 0.36, 0.14);
+  if (held == null && lifted(far) > 0) {
+    // it grows out from behind the body
+    canvas.save();
+    canvas.translate(farAt.dx * face, farAt.dy);
+    canvas.scale(lifted(far));
+    canvas.translate(-farAt.dx * face, -farAt.dy);
+    wing(farAt, far);
+    canvas.restore();
+  }
+  // the neck runs down into the body
+  _head(canvas, animal, pose, special: false, happy: happy);
+  _longNeckedBody(canvas, coat, pose);
+  if (held != null) {
+    canvas.save();
+    canvas.scale(face, 1);
+    held(canvas);
+    canvas.restore();
+  }
+  // what is held rests on the tip of the near wing, out in front
+  wing(
+    nearAt,
+    held != null
+        ? const Offset(0.5, -0.86) + down
+        : near.dx < 0
+        ? Offset.lerp(rest, near, lifted(near))!
+        : near,
+  );
+}
+
+void _longNeckedBody(Canvas canvas, _Coat coat, ForestPose pose) {
+  final side = coat.profile!;
+  canvas.save();
+  canvas.scale(_facing(pose), 1);
+  canvas.skew(-pose.headShift * _facing(pose) / -pose.headY, 0);
+  final middle = side.body + Offset(0, pose.sitting ? side.drop : 0);
+  final bottom = middle.dy + side.size.height * 0.4;
+  if (pose.sitting) {
+    for (final x in [0.1, 0.36]) {
+      _claw(canvas, coat, Offset(middle.dx + x, -0.1), ahead: 1);
+    }
+  } else {
+    final lifted = pose.footR.dy < -0.2;
+    final leg = _stroke(coat.pad, side.leg);
+    final hip = Offset(middle.dx + 0.16, bottom);
+    if (lifted) {
+      // one long leg tucked up, as cranes and storks like to stand
+      final knee = Offset(hip.dx + 0.3, bottom + 0.2);
+      final foot = Offset(hip.dx + 0.12, math.min(bottom + 0.42, -0.16));
+      canvas.drawLine(hip, knee, leg);
+      canvas.drawLine(knee, foot, leg);
+      _claw(canvas, coat, foot, ahead: 1);
+    } else {
+      canvas.drawLine(hip, Offset(hip.dx + 0.02, -0.1), leg);
+      _claw(canvas, coat, Offset(hip.dx + 0.02, -0.1), ahead: 1);
+    }
+    final near = Offset(middle.dx - 0.1, bottom);
+    canvas.drawLine(near, Offset(near.dx, -0.08), leg);
+    _claw(canvas, coat, Offset(near.dx, -0.08), ahead: 1);
+  }
+  canvas.translate(middle.dx, middle.dy);
+  canvas.rotate(side.tilt);
+  // the tail
+  for (final turn in [0.28, 0.0, -0.28]) {
+    canvas.save();
+    canvas.translate(-side.size.width * 0.36, 0);
+    canvas.rotate(turn);
+    _oval(canvas, const Offset(-0.28, 0), 0.66, 0.25, coat.edge);
+    _oval(canvas, const Offset(-0.28, 0), 0.61, 0.2, coat.tip);
+    canvas.restore();
+  }
+  final body = Path()
+    ..addOval(
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: side.size.width,
+        height: side.size.height,
+      ),
+    );
+  canvas.drawPath(body, _fill(coat.torso));
+  canvas.clipPath(body);
+  _oval(
+    canvas,
+    Offset(side.size.width * 0.12, side.size.height * 0.42),
+    side.size.width * 0.9,
+    side.size.height * 0.5,
+    coat.belly,
+  );
+  canvas.restore();
+}
+
+/// A feathered wing: long flight feathers along the trailing edge, a row of
+/// shorter ones over them, and a smooth leading edge. It fans open as it is
+/// raised and folds flat as it comes down.
+void _wing(
+  Canvas canvas,
+  _Coat coat,
+  Offset from,
+  Offset bend,
+  Offset to, {
+  bool joined = false,
+}) {
+  final m =
+      (Path()
+            ..moveTo(from.dx, from.dy)
+            ..quadraticBezierTo(bend.dx, bend.dy, to.dx, to.dy))
+          .computeMetrics()
+          .first;
+  Offset at(double t) => m.getTangentForOffset(m.length * t)!.position;
+  final size = coat.arm / 0.3;
+  final along = (to - from).direction;
+  // the feathers hang from the lower side
+  final under = to.dx < from.dx ? -1.0 : 1.0;
+  final t = ((from.dy - to.dy + 0.45) / 0.8).clamp(0.0, 1.0);
+  final open = t * t * (3 - 2 * t);
+
+  void row(int count, double length, double width, Color color) {
+    // from the tip inwards, each lying over the one before
+    for (var i = count - 1; i >= 0; i--) {
+      final s = i / (count - 1);
+      final inner = 0.62 + 0.8 * open, outer = -0.1 * open;
+      final reach =
+          length *
+          size *
+          (0.72 + 0.28 * open) *
+          (0.78 + 0.22 * math.sin(math.pi * (0.15 + 0.6 * s)));
+      canvas.save();
+      final root = at(0.04 + 0.94 * s);
+      canvas.translate(root.dx, root.dy);
+      canvas.rotate(along + under * (inner + (outer - inner) * s));
+      final w = width * size;
+      final feather = Path()
+        ..moveTo(-0.04, -w * 0.3)
+        ..cubicTo(reach * 0.5, -w * 0.62, reach * 0.95, -w * 0.6, reach, 0)
+        ..cubicTo(reach * 0.95, w * 0.6, reach * 0.5, w * 0.62, -0.04, w * 0.3)
+        ..close();
+      canvas.drawPath(feather, _fill(color));
+      canvas.drawPath(feather, _stroke(coat.edge, 0.022));
+      canvas.restore();
+    }
+  }
+
+  void leadingEdge(double grow, Color color) {
+    const steps = 40;
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      // a shoulder without an outline grows out of the body
+      if (grow > 0 && joined && t < 0.2) continue;
+      canvas.drawCircle(at(t), (0.1 - 0.045 * t) * size + grow, _fill(color));
+    }
+  }
+
+  row(8, 0.6, 0.2, coat.paw);
+  leadingEdge(0.022, coat.edge);
+  row(7, 0.36, 0.19, Color.lerp(coat.limb, coat.edge, 0.22)!);
+  leadingEdge(0, coat.limb);
+}
+
+/// A folded paper crane, the kind Sora makes from fallen leaves for a wish.
+void paintPaperCrane(
+  Canvas canvas,
+  Offset at,
+  double size, {
+  Color color = const Color(0xFFE9A544),
+}) {
+  final dark = Color.lerp(color, const Color(0xFF7A4A1C), 0.35)!;
+  final light = Color.lerp(color, Colors.white, 0.35)!;
+  canvas.save();
+  canvas.translate(at.dx, at.dy);
+  canvas.scale(size);
+  for (final (points, c) in [
+    (const [Offset(-0.1, 0.1), Offset(-0.75, -0.35), Offset(0, 0.3)], dark),
+    (const [Offset(0.1, 0.1), Offset(0.62, -0.42), Offset(0, 0.3)], dark),
+    (
+      const [Offset(0.62, -0.42), Offset(0.86, -0.28), Offset(0.52, -0.3)],
+      color,
+    ),
+    (const [Offset(-0.26, 0.1), Offset(-0.1, -0.72), Offset(0.16, 0.2)], light),
+    (const [Offset(-0.2, 0.12), Offset(0.22, -0.66), Offset(0.28, 0.1)], color),
+    (const [Offset(-0.3, 0.06), Offset(0.3, 0.06), Offset(0, 0.36)], light),
+  ]) {
+    canvas.drawPath(Path()..addPolygon(points, true), _fill(c));
+  }
+  canvas.restore();
+}
+
+/// A friend from the sea, upright on her tail.
+void _finned(
+  Canvas canvas,
+  ForestAnimal animal,
+  _Coat coat,
+  ForestPose pose, {
+  required bool happy,
+  void Function(Canvas canvas)? held,
+}) {
+  final face = _facing(pose);
+  // hands as she has them, with her front to the right
+  final near = face > 0 ? pose.handL : Offset(-pose.handR.dx, pose.handR.dy);
+  final far = face > 0 ? pose.handR : Offset(-pose.handL.dx, pose.handL.dy);
+  void flipper(Offset from, Offset to) {
+    canvas.save();
+    canvas.scale(face, 1);
+    final out = to.dx < from.dx ? -0.12 : 0.12;
+    _flipper(
+      canvas,
+      coat,
+      from,
+      Offset.lerp(from, to, 0.5)! + Offset(out, 0.1),
+      to,
+    );
+    canvas.restore();
+  }
+
+  final nearAt = Offset(-0.34, pose.torsoY - 0.26),
+      farAt = Offset(0.3, pose.torsoY - 0.28);
+  if (held == null) flipper(farAt, far);
+  _finnedBody(canvas, coat, pose);
+  _head(canvas, animal, pose, special: false, happy: happy);
+  if (held != null) {
+    held(canvas);
+    flipper(farAt, far);
+  }
+  flipper(nearAt, near);
+}
+
+void _finnedBody(Canvas canvas, _Coat coat, ForestPose pose) {
+  final face = _facing(pose);
+  canvas.save();
+  canvas.scale(face, 1);
+  // the body leans along with the head
+  canvas.skew(-pose.headShift * face / -pose.headY, 0);
+  final top = pose.headY;
+  void flukes(Offset at, double turn, [double size = 1]) {
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    canvas.rotate(turn);
+    canvas.scale(size);
+    final fin = Path()
+      ..moveTo(0, -0.14)
+      ..cubicTo(0.2, -0.2, 0.5, -0.14, 0.62, 0.1)
+      ..cubicTo(0.4, 0.06, 0.16, 0.08, 0, 0.16)
+      ..cubicTo(-0.16, 0.08, -0.4, 0.06, -0.62, 0.1)
+      ..cubicTo(-0.5, -0.14, -0.2, -0.2, 0, -0.14)
+      ..close();
+    canvas.drawPath(fin, _fill(coat.limb));
+    canvas.restore();
+  }
+
+  // the fin on her back
+  canvas.drawPath(
+    Path()
+      ..moveTo(-0.8, top + 0.62)
+      ..cubicTo(-1.0, top + 0.72, -1.2, top + 0.86, -1.3, top + 1.12)
+      ..cubicTo(-1.1, top + 1.04, -0.9, top + 1.06, -0.62, top + 1.16)
+      ..close(),
+    _fill(coat.limb),
+  );
+  final body = Path();
+  if (pose.sitting) {
+    flukes(const Offset(0.98, -0.5), 0.9, 0.8);
+    body
+      ..moveTo(-0.95, top + 0.2)
+      ..cubicTo(-1.05, -0.5, -0.75, -0.04, -0.1, -0.04)
+      ..cubicTo(0.5, -0.04, 0.85, -0.1, 1.04, -0.46)
+      ..lineTo(0.9, -0.56)
+      ..cubicTo(0.62, -0.32, 0.5, -0.5, 0.48, top + 0.3)
+      ..close();
+  } else {
+    flukes(const Offset(-0.04, -0.12), 0);
+    body
+      ..moveTo(-0.95, top + 0.2)
+      ..cubicTo(-1.0, -0.95, -0.62, -0.5, -0.2, -0.14)
+      ..lineTo(0.1, -0.14)
+      ..cubicTo(0.34, -0.55, 0.56, -0.95, 0.46, top + 0.3)
+      ..close();
+  }
+  canvas.drawPath(body, _fill(coat.torso));
+  canvas.save();
+  canvas.clipPath(body);
+  _oval(
+    canvas,
+    Offset(0.46, pose.sitting ? -0.72 : -1.0),
+    0.98,
+    pose.sitting ? 1.15 : 1.5,
+    coat.belly,
+  );
+  canvas.restore();
+  canvas.restore();
+}
+
+/// A flipper: broad at the shoulder, soft at the tip.
+void _flipper(Canvas canvas, _Coat coat, Offset from, Offset bend, Offset to) {
+  final m =
+      (Path()
+            ..moveTo(from.dx, from.dy)
+            ..quadraticBezierTo(bend.dx, bend.dy, to.dx, to.dy))
+          .computeMetrics()
+          .first;
+  const steps = 40;
+  for (final grow in [0.025, 0.0]) {
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      canvas.drawCircle(
+        m.getTangentForOffset(m.length * t)!.position,
+        0.1 + 0.09 * math.sin(math.pi * (0.2 + 0.75 * t)) + grow,
+        _fill(grow > 0 ? coat.edge : coat.limb),
+      );
+    }
+  }
+}
+
+/// A scallop shell, fan side up, for Thalassa to bring from the sea.
+void paintShell(Canvas canvas, Offset at, double size) {
+  const pink = Color(0xFFF4B8A6), line = Color(0xFFDB8F7E);
+  canvas.save();
+  canvas.translate(at.dx, at.dy);
+  canvas.scale(size);
+  _oval(canvas, const Offset(0, 0.42), 0.5, 0.26, line);
+  final fan = Path()..moveTo(0, 0.5);
+  const ribs = 5;
+  for (var i = 0; i <= ribs; i++) {
+    final a = math.pi + math.pi * i / ribs;
+    final p = Offset(math.cos(a) * 0.62, math.sin(a) * 0.58);
+    if (i == 0) {
+      fan.lineTo(p.dx, p.dy);
+    } else {
+      fan.arcToPoint(p, radius: const Radius.circular(0.2));
+    }
+  }
+  fan.close();
+  canvas.drawPath(fan, _fill(pink));
+  for (var i = 1; i < ribs; i++) {
+    final a = math.pi + math.pi * i / ribs;
+    canvas.drawLine(
+      const Offset(0, 0.42),
+      Offset(math.cos(a) * 0.5, math.sin(a) * 0.46),
+      _stroke(line, 0.04),
+    );
+  }
+  canvas.restore();
+}
+
+/// A standing body seen from the side: belly to the front, stripes down the
+/// back, one leg just behind the other.
+void _sideBody(Canvas canvas, _Coat coat, ForestPose pose) {
+  canvas.save();
+  canvas.scale(pose.turn, 1); // from here on, the front is to the right
+  final thick = coat.leg;
+  for (final x in [0.2, -0.14]) {
+    final hip = Offset(x * 0.8, -0.52), ankle = Offset(x, -0.2);
+    if (coat.feet == _Feet.claws) {
+      canvas.drawLine(hip, Offset(x, -0.1), _stroke(coat.pad, 0.12));
+      _claw(canvas, coat, Offset(x, -0.1), ahead: 1);
+      continue;
+    }
+    canvas.drawLine(hip, ankle, _stroke(coat.edge, thick + 0.05));
+    canvas.drawLine(hip, ankle, _stroke(coat.limb, thick));
+    if (coat.socks) canvas.drawCircle(ankle, thick / 2, _fill(coat.paw));
+    if (coat.hoofed) {
+      _hoof(canvas, coat, Offset(x + 0.03, -0.1));
+      continue;
+    }
+    final foot = Offset(x + 0.08, -0.1);
+    _oval(canvas, foot, thick + 0.2, 0.29, coat.edge);
+    _oval(canvas, foot, thick + 0.15, 0.24, coat.paw);
+    if (coat.nails) {
+      for (final dx in [0.1, 0.21]) {
+        _oval(
+          canvas,
+          foot + Offset(dx, 0.04),
+          0.09,
+          0.08,
+          const Color(0xFFEDE6DC),
+        );
+      }
+    }
+  }
+  final y = pose.torsoY;
+  canvas.translate(0, y);
+  canvas.rotate(-0.1); // leaning back a little under the big head
+  _onBack(canvas, coat, pose, side: true);
+  _fluff(
+    canvas,
+    coat,
+    Rect.fromCenter(center: Offset.zero, width: coat.width * 0.92, height: 1.2),
+  );
+  final shape = Path()
+    ..addOval(
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: coat.width * 0.92,
+        height: 1.2,
+      ),
+    );
+  canvas.drawPath(shape, _fill(coat.torso));
+  canvas.clipPath(shape);
+  final half = coat.width * 0.46;
+  if (coat.marks == _Marks.band) {
+    _oval(canvas, const Offset(0, -0.36), 1.6, 0.66, coat.limb);
+  } else {
+    _oval(canvas, Offset(half - 0.04, 0.13), coat.width / 2, 0.95, coat.belly);
+  }
+  if (coat.marks == _Marks.stripes) {
+    for (final (dy, len) in [(-0.14, 0.2), (0.06, 0.25), (0.26, 0.22)]) {
+      canvas.drawLine(
+        Offset(-0.56, dy - 0.04),
+        Offset(-0.5 + len, dy),
+        _stroke(_ink, 0.07),
+      );
+    }
+  } else if (coat.marks == _Marks.dorsal) {
+    // the dark line down the back
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: const Offset(0.02, 0),
+        width: coat.width * 0.92,
+        height: 1.2,
+      ),
+      math.pi * 0.86,
+      math.pi * 0.5,
+      false,
+      _stroke(coat.tip, 0.1),
+    );
+  } else if (coat.marks == _Marks.rosettes) {
+    for (final (dx, dy) in [
+      (0.1, -0.1),
+      (0.14, 0.14),
+      (0.34, 0.06),
+      (0.26, 0.36),
+      (0.47, 0.28),
+    ]) {
+      _rosette(canvas, Offset(dx - half, dy), 0.065, coat.tip);
+    }
+  }
+  canvas.restore();
+}
+
+Paint _fill(Color c) => Paint()..color = c;
+
+void _oval(Canvas canvas, Offset at, double w, double h, Color c) =>
+    canvas.drawOval(Rect.fromCenter(center: at, width: w, height: h), _fill(c));
+
+Paint _stroke(Color c, double w) => Paint()
+  ..style = PaintingStyle.stroke
+  ..strokeCap = StrokeCap.round
+  ..strokeWidth = w
+  ..color = c;
+
+void _torso(Canvas canvas, _Coat coat, double y) {
+  final shape = Path()
+    ..addOval(
+      Rect.fromCenter(center: Offset(0, y), width: coat.width, height: 1.18),
+    );
+  final half = coat.width / 2;
+  _fluff(
+    canvas,
+    coat,
+    Rect.fromCenter(center: Offset(0, y), width: coat.width, height: 1.18),
+  );
+  canvas.drawPath(shape, _fill(coat.torso));
+  canvas.save();
+  canvas.clipPath(shape);
+  if (coat.marks == _Marks.band) {
+    // the dark band across the shoulders
+    _oval(canvas, Offset(0, y - 0.4), 1.6, 0.6, coat.limb);
+  } else {
+    _oval(
+      canvas,
+      Offset(0, y + 0.13),
+      coat.width * (coat.flippers ? 0.78 : 0.64),
+      0.86,
+      coat.belly,
+    );
+    _chest(canvas, coat, Offset(0, y));
+  }
+  for (final s in [-1.0, 1.0]) {
+    if (coat.marks == _Marks.stripes) {
+      for (final (dy, len) in [(-0.02, 0.17), (0.18, 0.19), (0.37, 0.2)]) {
+        canvas.drawLine(
+          Offset(s * 0.6, y + dy - 0.03),
+          Offset(s * (0.56 - len), y + dy),
+          _stroke(_ink, 0.07),
+        );
+      }
+    } else if (coat.marks == _Marks.rosettes) {
+      for (final (dx, dy) in [(0.1, 0.0), (0.13, 0.24), (0.25, 0.43)]) {
+        _rosette(canvas, Offset(s * (half - dx), y + dy), 0.065, coat.tip);
+      }
+    }
+  }
+  canvas.restore();
+}
+
+/// A woolly edge: a ring of soft curls in two tones.
+void _fluff(Canvas canvas, _Coat coat, Rect body) {
+  final second = coat.fluff;
+  if (second == null) return;
+  const curls = 18;
+  for (final edge in [true, false]) {
+    for (var i = 0; i < curls; i++) {
+      final a = i * 2 * math.pi / curls;
+      final at =
+          body.center +
+          Offset(
+            math.cos(a) * body.width * 0.47,
+            math.sin(a) * body.height * 0.47,
+          );
+      canvas.drawCircle(
+        at,
+        edge ? 0.155 : 0.13,
+        _fill(
+          edge
+              ? coat.edge
+              : i.isEven
+              ? coat.torso
+              : second,
+        ),
+      );
+    }
+  }
+}
+
+/// Wings, humps or a great shoulder, behind the body. With [side], the body is
+/// seen from the side, facing right, about its own middle.
+void _onBack(Canvas canvas, _Coat coat, ForestPose pose, {bool side = false}) {
+  switch (coat.back) {
+    case _Back.none:
+      break;
+    case _Back.wings:
+      final up = pose.handR.dy < -1.4 && pose.handL.dy < -1.4;
+      for (final s in side ? [-1.0] : [-1.0, 1.0]) {
+        for (var k = 3; k >= 0; k--) {
+          canvas.save();
+          canvas.translate(s * 0.3, side ? -0.3 : pose.torsoY - 0.1 + 0.05 * k);
+          canvas.rotate(s * ((up ? 0.75 : 1.05) + 0.3 * k));
+          final reach = 1.12 - 0.13 * k;
+          final feather = Rect.fromLTWH(-0.15, -reach, 0.3, reach);
+          canvas.drawOval(
+            feather.inflate(0.02),
+            _fill(const Color(0xFFC9DCE8)),
+          );
+          canvas.drawOval(
+            feather,
+            _fill(k.isOdd ? const Color(0xFFFFFFFF) : const Color(0xFFEAF3F8)),
+          );
+          canvas.restore();
+        }
+      }
+    case _Back.humps:
+      // two, one above the other down the back of a camel standing up
+      for (final dy in side ? [-0.34, 0.22] : [-0.3, 0.2]) {
+        final at = side
+            ? Offset(-0.62, dy)
+            : Offset((pose.tailLeft ? -1 : 1) * 0.74, pose.torsoY + dy);
+        _oval(canvas, at, 0.66, 0.54, coat.edge);
+        _oval(canvas, at, 0.57, 0.45, coat.belly);
+      }
+    case _Back.fan:
+      final hub = side
+          ? const Offset(-0.3, -0.5)
+          : Offset(0, pose.torsoY - 0.62);
+      const feathers = 11;
+      for (var i = 0; i < feathers; i++) {
+        // from the sides inwards, so the middle feather lies on top
+        final k = i.isEven ? i ~/ 2 : feathers - 1 - i ~/ 2;
+        final a = -math.pi * 1.08 + math.pi * 1.16 * k / (feathers - 1);
+        canvas.save();
+        canvas.translate(hub.dx, hub.dy);
+        canvas.rotate(a);
+        _oval(canvas, const Offset(0.8, 0), 1.36, 0.5, const Color(0xFF3FB59A));
+        _oval(
+          canvas,
+          const Offset(0.8, 0),
+          1.28,
+          0.42,
+          const Color(0xFF1F7A6B),
+        );
+        for (final (d, c) in const [
+          (0.28, Color(0xFFE8B84A)),
+          (0.19, Color(0xFF2A6FB0)),
+          (0.09, Color(0xFF14283A)),
+        ]) {
+          _oval(canvas, const Offset(1.22, 0), d, d, c);
+        }
+        canvas.restore();
+      }
+    case _Back.shoulder:
+      if (side)
+        _oval(canvas, const Offset(-0.34, -0.34), 0.78, 0.74, coat.limb);
+  }
+}
+
+/// Scallops or short bars of feather down the front.
+void _chest(Canvas canvas, _Coat coat, Offset middle) {
+  if (coat.marks != _Marks.scallops && coat.marks != _Marks.bars) return;
+  for (final (row, xs) in [
+    [-0.2, 0.0, 0.2],
+    [-0.1, 0.1],
+    [0.0],
+  ].indexed) {
+    for (final x in xs) {
+      final at = middle + Offset(x, 0.02 + row * 0.15);
+      if (coat.marks == _Marks.bars) {
+        canvas.drawLine(
+          at - const Offset(0.05, 0),
+          at + const Offset(0.05, 0),
+          _stroke(const Color(0xFF8E98A8), 0.045),
+        );
+      } else {
+        canvas.drawArc(
+          Rect.fromCenter(center: at, width: 0.17, height: 0.14),
+          0.2,
+          2.7,
+          false,
+          _stroke(const Color(0xFFB79F84), 0.03),
+        );
+      }
+    }
+  }
+}
+
+void _rosette(Canvas canvas, Offset at, double r, Color c) {
+  canvas.drawCircle(at, r, _stroke(c, r * 0.5));
+  canvas.drawCircle(at, r * 0.28, _fill(c));
+}
+
+void _leg(Canvas canvas, _Coat coat, double s, Offset foot) {
+  if (coat.feet == _Feet.claws) {
+    canvas.drawLine(Offset(s * 0.26, -0.5), foot, _stroke(coat.pad, 0.12));
+    return _claw(canvas, coat, foot);
+  }
+  final thick = coat.leg;
+  final hip = Offset(s * 0.28, -0.52);
+  final ankle = foot + const Offset(0, -0.1);
+  canvas.drawLine(hip, ankle, _stroke(coat.edge, thick + 0.05));
+  canvas.drawLine(hip, ankle, _stroke(coat.limb, thick));
+  if (coat.socks) canvas.drawCircle(ankle, thick / 2, _fill(coat.paw));
+  final at = foot + Offset(s * 0.03, 0);
+  if (coat.hoofed) return _hoof(canvas, coat, at);
+  _oval(canvas, at, thick + 0.11, 0.29, coat.edge);
+  _oval(canvas, at, thick + 0.06, 0.24, coat.paw);
+  if (coat.nails) _nails(canvas, at + const Offset(0, 0.05));
+}
+
+/// A bird's foot: three toes, with a web between them for a swimmer.
+/// [ahead] is 0 from the front, or 1 seen from the side, facing right.
+void _claw(Canvas canvas, _Coat coat, Offset at, {double ahead = 0}) {
+  final toes = [
+    for (final x in [-0.16, 0.0, 0.16])
+      at + Offset(x + ahead * 0.1, x == 0 ? 0.1 : 0.07),
+  ];
+  if (coat.flippers) {
+    canvas.drawPath(
+      Path()..addPolygon([at, ...toes], true),
+      _stroke(coat.pad, 0.1)..style = PaintingStyle.fill,
+    );
+  }
+  for (final toe in toes) {
+    canvas.drawLine(at, toe, _stroke(coat.pad, 0.1));
+  }
+}
+
+void _hoof(Canvas canvas, _Coat coat, Offset at) {
+  final top = coat.leg / 2 + 0.02, sole = coat.leg / 2 + 0.07;
+  canvas.drawPath(
+    Path()
+      ..moveTo(at.dx - top, at.dy - 0.11)
+      ..quadraticBezierTo(at.dx, at.dy - 0.16, at.dx + top, at.dy - 0.11)
+      ..lineTo(at.dx + sole, at.dy + 0.07)
+      ..quadraticBezierTo(
+        at.dx + sole,
+        at.dy + 0.12,
+        at.dx + sole - 0.06,
+        at.dy + 0.12,
+      )
+      ..lineTo(at.dx - sole + 0.06, at.dy + 0.12)
+      ..quadraticBezierTo(
+        at.dx - sole,
+        at.dy + 0.12,
+        at.dx - sole,
+        at.dy + 0.07,
+      )
+      ..close(),
+    _fill(coat.paw),
+  );
+  if (coat.feet == _Feet.cloven) {
+    canvas.drawLine(
+      at + const Offset(0, -0.02),
+      at + const Offset(0, 0.1),
+      _stroke(coat.edge, 0.035),
+    );
+  }
+}
+
+void _nails(Canvas canvas, Offset at) {
+  for (final x in [-0.14, 0.0, 0.14]) {
+    _oval(canvas, at + Offset(x, 0), 0.1, 0.08, const Color(0xFFEDE6DC));
+  }
+}
+
+/// The underside of a foot, stuck out in front when sitting.
+void _sole(Canvas canvas, _Coat coat, double s) {
+  final at = Offset(s * 0.46, -0.16);
+  if (coat.feet == _Feet.claws) {
+    return _claw(canvas, coat, at + Offset(-s * 0.06, 0.04));
+  }
+  _oval(canvas, at, 0.52, 0.5, coat.edge);
+  _oval(
+    canvas,
+    at,
+    0.46,
+    0.44,
+    coat.socks || coat.plainSoles ? coat.paw : coat.limb,
+  );
+  if (coat.nails) {
+    _nails(canvas, at + const Offset(0, -0.15));
+    return;
+  }
+  if (coat.hoofed) {
+    _oval(canvas, at, 0.38, 0.36, coat.paw);
+    if (coat.feet == _Feet.cloven) {
+      canvas.drawLine(
+        at + const Offset(0, -0.14),
+        at + const Offset(0, 0.14),
+        _stroke(coat.limb, 0.04),
+      );
+    } else {
+      // the underside of a hoof, with its soft V
+      canvas.drawPath(
+        Path()
+          ..moveTo(at.dx - 0.08, at.dy + 0.1)
+          ..lineTo(at.dx, at.dy - 0.05)
+          ..lineTo(at.dx + 0.08, at.dy + 0.1),
+        _stroke(coat.pad, 0.04),
+      );
+    }
+    return;
+  }
+  if (coat.plainSoles) return;
+  _oval(canvas, at + const Offset(0, 0.06), 0.22, 0.17, coat.pad);
+  for (final (x, y) in [(-0.12, -0.07), (0.0, -0.12), (0.12, -0.07)]) {
+    _oval(canvas, at + Offset(x, y), 0.08, 0.08, coat.pad);
+  }
+}
+
+void _arm(Canvas canvas, _Coat coat, double s, Offset hand, ForestPose pose) {
+  final shoulder = Offset(s * 0.42, pose.torsoY - 0.24);
+  // the elbow bows outwards
+  final elbow = Offset(
+    (shoulder.dx + hand.dx) / 2 + s * 0.16,
+    (shoulder.dy + hand.dy) / 2 + 0.1,
+  );
+  _limb(canvas, coat, shoulder, elbow, hand);
+}
+
+void _limb(
+  Canvas canvas,
+  _Coat coat,
+  Offset from,
+  Offset bend,
+  Offset to, {
+  bool joined = false,
+}) {
+  if (coat.feet == _Feet.fins || coat.flippers) {
+    return _flipper(canvas, coat, from, bend, to);
+  }
+  if (coat.feet == _Feet.claws) {
+    return _wing(canvas, coat, from, bend, to, joined: joined);
+  }
+  final thick = coat.arm;
+  final path = Path()
+    ..moveTo(from.dx, from.dy)
+    ..quadraticBezierTo(bend.dx, bend.dy, to.dx, to.dy);
+  canvas.drawPath(path, _stroke(coat.edge, thick + 0.05));
+  canvas.drawPath(path, _stroke(coat.limb, thick));
+  // no outline round the shoulder, so the arm grows out of the body
+  if (joined) canvas.drawCircle(from, thick / 2 + 0.035, _fill(coat.limb));
+  final m = path.computeMetrics().first;
+  if (coat.marks == _Marks.stripes) {
+    for (final t in [0.42, 0.62]) {
+      _across(canvas, m, t, thick * 0.3, 0.055, _ink);
+    }
+  } else if (coat.marks == _Marks.rosettes) {
+    for (final t in [0.38, 0.64]) {
+      final p = m.getTangentForOffset(m.length * t)!.position;
+      _rosette(canvas, p, 0.05, coat.tip);
+    }
+  }
+  if (coat.hoofed) {
+    canvas.drawPath(
+      m.extractPath(m.length * 0.94, m.length),
+      _stroke(coat.paw, thick),
+    );
+    if (coat.feet == _Feet.cloven) {
+      final p = m.getTangentForOffset(m.length)!;
+      canvas.drawLine(
+        p.position,
+        p.position + p.vector * thick * 0.42,
+        _stroke(coat.edge, 0.035),
+      );
+    }
+  } else if (coat.socks) {
+    canvas.drawPath(
+      m.extractPath(m.length * 0.75, m.length),
+      _stroke(coat.paw, thick),
+    );
+  } else if (coat.paw != coat.limb) {
+    canvas.drawCircle(to, thick * 0.54, _fill(coat.edge));
+    canvas.drawCircle(to, thick * 0.48, _fill(coat.paw));
+  }
+}
+
+/// A short stripe across a limb or tail, [t] of the way along.
+void _across(
+  Canvas canvas,
+  PathMetric m,
+  double t,
+  double reach,
+  double width,
+  Color c,
+) {
+  final p = m.getTangentForOffset(m.length * t)!;
+  final side = Offset(-p.vector.dy, p.vector.dx) * reach;
+  canvas.drawLine(p.position - side, p.position + side, _stroke(c, width));
+}
+
+void _tail(Canvas canvas, _Coat coat, ForestPose pose) {
+  final y = pose.torsoY + 0.36;
+  switch (coat.tail) {
+    case _Tail.none:
+      break;
+    case _Tail.striped || _Tail.spotted:
+      final path = Path()
+        ..moveTo(0.36, y)
+        ..cubicTo(1.0, y + 0.22, 1.12, y - 0.3, 0.92, y - 0.58);
+      canvas.drawPath(path, _stroke(coat.edge, 0.23));
+      canvas.drawPath(path, _stroke(coat.torso, 0.18));
+      final m = path.computeMetrics().first;
+      canvas.drawPath(
+        m.extractPath(m.length * 0.86, m.length),
+        _stroke(coat.tip, 0.18),
+      );
+      for (final t in [0.5, 0.68]) {
+        if (coat.tail == _Tail.striped) {
+          _across(canvas, m, t, 0.06, 0.06, _ink);
+        } else {
+          canvas.drawCircle(
+            m.getTangentForOffset(m.length * t)!.position,
+            0.05,
+            _fill(coat.tip),
+          );
+        }
+      }
+    case _Tail.feathers:
+      for (final turn in [0.95, 0.65, 0.35]) {
+        canvas.save();
+        canvas.translate(0.3, math.min(y - 0.1, -0.5));
+        canvas.rotate(turn);
+        _oval(canvas, const Offset(0.28, 0), 0.6, 0.22, coat.edge);
+        _oval(canvas, const Offset(0.28, 0), 0.55, 0.17, coat.tip);
+        canvas.restore();
+      }
+    case _Tail.puff:
+      for (final grow in [0.025, 0.0]) {
+        for (final (dx, dy) in [(0.66, 0.0), (0.76, -0.1), (0.8, 0.04)]) {
+          canvas.drawCircle(
+            Offset(dx, y + dy),
+            0.14 + grow,
+            _fill(grow > 0 ? coat.edge : coat.torso),
+          );
+        }
+      }
+    case _Tail.flowing:
+      for (final (i, (dx, w)) in [
+        (0.0, 0.24),
+        (0.13, 0.2),
+        (0.07, 0.1),
+      ].indexed) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(0.4, y - 0.1)
+            ..cubicTo(
+              0.85 + dx,
+              y - 0.28,
+              0.8 + dx,
+              y + 0.2,
+              0.92 + dx,
+              math.min(y + 0.4, -0.1),
+            ),
+          _stroke(i == 1 ? const Color(0xFFF0D8A6) : coat.tip, w),
+        );
+      }
+    case _Tail.thin:
+      final end = Offset(0.92, y + 0.06);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0.45, y - 0.1)
+          ..quadraticBezierTo(0.84, y - 0.3, end.dx, end.dy),
+        _stroke(coat.edge, 0.07),
+      );
+      _oval(canvas, end + const Offset(0.01, 0.05), 0.15, 0.2, coat.tip);
+    case _Tail.bushy || _Tail.ringed:
+      // a brush: overlapping rounds, full in the middle and soft at the tip
+      final m =
+          (Path()
+                ..moveTo(0.3, y)
+                ..cubicTo(0.95, y + 0.3, 1.2, y - 0.2, 1.02, y - 0.66))
+              .computeMetrics()
+              .first;
+      const steps = 60;
+      for (final grow in [0.025, 0.0]) {
+        for (var i = 0; i <= steps; i++) {
+          final t = i / steps;
+          final r = 0.07 + 0.15 * math.sin(math.pi * math.pow(t, 1.3));
+          final light = coat.tail == _Tail.ringed
+              ? (t * 5.5).floor().isOdd
+              : t > 0.72;
+          canvas.drawCircle(
+            m.getTangentForOffset(m.length * t)!.position,
+            r + grow,
+            _fill(
+              grow > 0
+                  ? coat.edge
+                  : light
+                  ? coat.tip
+                  : coat.torso,
+            ),
+          );
+        }
+      }
+  }
+}
+
+/// Covers the open eyes with two upturned curves.
+void _happyEyes(Canvas canvas, _Coat coat, bool special) {
+  // Mei's eyes sit a little wider than Bao's
+  final eye = special ? const Offset(0.5, 0.03) : coat.eye;
+  final w = coat.lashWidth;
+  for (final s in coat.sideFace ? [1.0] : [-1.0, 1.0]) {
+    final at = Offset(s * eye.dx, eye.dy);
+    canvas.drawCircle(at, coat.lidSize, _fill(coat.lid));
+    canvas.drawPath(
+      Path()
+        ..moveTo(at.dx - w, at.dy + 0.04)
+        ..quadraticBezierTo(
+          at.dx,
+          at.dy + 0.04 - 0.18 * w / 0.11,
+          at.dx + w,
+          at.dy + 0.04,
+        ),
+      _stroke(coat.lash, 0.05),
+    );
+  }
+}
+
+/// A single broad leaf, such as Jarrah's eucalyptus or Renard's autumn leaf.
+void paintLeaf(
+  Canvas canvas,
+  Offset base,
+  Offset tip, {
+  Color color = const Color(0xFF7DB07E),
+  Color vein = const Color(0xFFB4D6A8),
+}) {
+  final mid = Offset.lerp(base, tip, 0.5)!;
+  final along = tip - base;
+  final bend = Offset(-along.dy, along.dx) * 0.42;
+  canvas.drawPath(
+    Path()
+      ..moveTo(base.dx, base.dy)
+      ..quadraticBezierTo(mid.dx + bend.dx, mid.dy + bend.dy, tip.dx, tip.dy)
+      ..quadraticBezierTo(mid.dx - bend.dx, mid.dy - bend.dy, base.dx, base.dy),
+    _fill(color),
+  );
+  canvas.drawLine(base, tip, _stroke(vein, along.distance * 0.03));
+}

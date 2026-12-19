@@ -88,12 +88,16 @@ String friendNameOf(ForestAnimal a, {bool special = false}) => switch (a) {
 
 const _ink = Color(0xFF2A211C);
 
+/// [holding] false leaves out what a full body (forest_bodies.dart) carries
+/// instead: Mei's bamboo, Jarrah's leaf, Tulpar's wings, Bayar's humps,
+/// Thalassa's fins, Nazm's fan, and the edge of Vesna's and Danphe's backs.
 void paintAnimalHead(
   Canvas canvas,
   ForestAnimal animal,
   Offset centre,
   double radius, {
   bool special = false,
+  bool holding = true,
 }) {
   canvas.save();
   canvas.translate(centre.dx, centre.dy);
@@ -104,7 +108,7 @@ void paintAnimalHead(
     case ForestAnimal.elephant:
       _elephant(canvas);
     case ForestAnimal.panda:
-      special ? _pandaWithBamboo(canvas) : _panda(canvas);
+      special ? _pandaWithBamboo(canvas, holding: holding) : _panda(canvas);
     case ForestAnimal.lion:
       _lion(canvas);
     case ForestAnimal.bear:
@@ -112,7 +116,7 @@ void paintAnimalHead(
     case ForestAnimal.monkey:
       _monkey(canvas);
     case ForestAnimal.peacock:
-      _peacock(canvas);
+      _peacock(canvas, holding: holding);
     case ForestAnimal.hippo:
       _hippo(canvas);
     case ForestAnimal.owl:
@@ -128,29 +132,29 @@ void paintAnimalHead(
     case ForestAnimal.crane:
       _crane(canvas);
     case ForestAnimal.koala:
-      _koala(canvas);
+      _koala(canvas, holding: holding);
     case ForestAnimal.orangutan:
       _orangutan(canvas);
     case ForestAnimal.horse:
-      _horse(canvas);
+      _horse(canvas, holding: holding);
     case ForestAnimal.gorilla:
       _gorilla(canvas);
     case ForestAnimal.dolphin:
-      _dolphin(canvas);
+      _dolphin(canvas, holding: holding);
     case ForestAnimal.kiwi:
       _kiwi(canvas);
     case ForestAnimal.stork:
-      _stork(canvas);
+      _stork(canvas, holding: holding);
     case ForestAnimal.capybara:
       _capybara(canvas);
     case ForestAnimal.camel:
-      _camel(canvas);
+      _camel(canvas, holding: holding);
     case ForestAnimal.penguin:
       _penguin(canvas);
     case ForestAnimal.falcon:
       _falcon(canvas);
     case ForestAnimal.monal:
-      _monal(canvas);
+      _monal(canvas, holding: holding);
     case ForestAnimal.onager:
       _onager(canvas);
     case ForestAnimal.jaguar:
@@ -337,7 +341,7 @@ void _panda(Canvas canvas) {
 }
 
 /// The panda's rarer look: chubbier, holding a bamboo shoot.
-void _pandaWithBamboo(Canvas canvas) {
+void _pandaWithBamboo(Canvas canvas, {bool holding = true}) {
   const white = Color(0xFFFBF7EF);
   const black = Color(0xFF2F2F33);
   for (final s in [-1.0, 1.0]) {
@@ -359,32 +363,34 @@ void _pandaWithBamboo(Canvas canvas) {
     _fill(const Color(0xFFE56F7A)),
   );
   _smile(canvas, 0.34, w: 0.12);
-  final stalk = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round;
-  canvas.drawLine(
-    const Offset(-0.15, 0.8),
-    const Offset(0.55, 0.45),
-    stalk
-      ..strokeWidth = 0.1
-      ..color = const Color(0xFF7FB06A),
-  );
-  canvas.drawLine(
-    const Offset(-0.1, 0.76),
-    const Offset(0.5, 0.42),
-    stalk
-      ..strokeWidth = 0.025
-      ..color = const Color(0xFF5E9050),
-  );
-  canvas.drawPath(
-    Path()
-      ..moveTo(0.55, 0.45)
-      ..quadraticBezierTo(0.85, 0.2, 0.95, 0.1)
-      ..quadraticBezierTo(0.75, 0.35, 0.55, 0.45),
-    _fill(const Color(0xFF6DAA5A)),
-  );
-  for (final x in [-0.25, 0.05]) {
-    _oval(canvas, Offset(x, 0.86), 0.3, 0.22, black);
+  if (holding) {
+    final stalk = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      const Offset(-0.15, 0.8),
+      const Offset(0.55, 0.45),
+      stalk
+        ..strokeWidth = 0.1
+        ..color = const Color(0xFF7FB06A),
+    );
+    canvas.drawLine(
+      const Offset(-0.1, 0.76),
+      const Offset(0.5, 0.42),
+      stalk
+        ..strokeWidth = 0.025
+        ..color = const Color(0xFF5E9050),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(0.55, 0.45)
+        ..quadraticBezierTo(0.85, 0.2, 0.95, 0.1)
+        ..quadraticBezierTo(0.75, 0.35, 0.55, 0.45),
+      _fill(const Color(0xFF6DAA5A)),
+    );
+    for (final x in [-0.25, 0.05]) {
+      _oval(canvas, Offset(x, 0.86), 0.3, 0.22, black);
+    }
   }
   // a small coral flower tucked by her ear
   const flower = Offset(-0.7, -0.62);
@@ -400,31 +406,33 @@ void _pandaWithBamboo(Canvas canvas) {
   _disc(canvas, flower, 0.06, const Color(0xFFE5A53A));
 }
 
-void _peacock(Canvas canvas) {
+void _peacock(Canvas canvas, {bool holding = true}) {
   const teal = Color(0xFF1F7A6B);
   const rim = Color(0xFF3FB59A);
   const blue = Color(0xFF2F80C8);
-  // the fan: nine feathers with a gold, blue and dark eye at each tip
-  for (var i = 0; i < 9; i++) {
-    final a = (-170 + i * 20) * math.pi / 180;
-    final dir = Offset(math.cos(a), math.sin(a));
-    final centre = Offset(0, 0.15) + dir * 0.72;
-    canvas.save();
-    canvas.translate(centre.dx, centre.dy);
-    canvas.rotate(a);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: 0.86, height: 0.36),
-      _fill(rim),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: 0.8, height: 0.3),
-      _fill(teal),
-    );
-    canvas.restore();
-    final eye = Offset(0, 0.15) + dir * 1.02;
-    _disc(canvas, eye, 0.1, const Color(0xFFE8B84A));
-    _disc(canvas, eye, 0.068, const Color(0xFF2A6FB0));
-    _disc(canvas, eye, 0.032, const Color(0xFF14283A));
+  if (holding) {
+    // the fan: nine feathers with a gold, blue and dark eye at each tip
+    for (var i = 0; i < 9; i++) {
+      final a = (-170 + i * 20) * math.pi / 180;
+      final dir = Offset(math.cos(a), math.sin(a));
+      final centre = Offset(0, 0.15) + dir * 0.72;
+      canvas.save();
+      canvas.translate(centre.dx, centre.dy);
+      canvas.rotate(a);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: 0.86, height: 0.36),
+        _fill(rim),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: 0.8, height: 0.3),
+        _fill(teal),
+      );
+      canvas.restore();
+      final eye = Offset(0, 0.15) + dir * 1.02;
+      _disc(canvas, eye, 0.1, const Color(0xFFE8B84A));
+      _disc(canvas, eye, 0.068, const Color(0xFF2A6FB0));
+      _disc(canvas, eye, 0.032, const Color(0xFF14283A));
+    }
   }
   _oval(canvas, const Offset(0, 0.8), 0.72, 0.9, const Color(0xFF2873B3));
   // crest: three fine stems, each with a small round tip
@@ -774,7 +782,7 @@ void _craneDrawing(Canvas canvas) {
   _disc(canvas, const Offset(0.0, -0.43), 0.028, Colors.white);
 }
 
-void _koala(Canvas canvas) {
+void _koala(Canvas canvas, {bool holding = true}) {
   const grey = Color(0xFF9EA3AA);
   const fluff = Color(0xFFEDEBE6);
   // the big round ears, a koala's best feature
@@ -792,6 +800,7 @@ void _koala(Canvas canvas) {
   for (final sd in [-1.0, 1.0]) {
     _oval(canvas, Offset(sd * 0.62, 0.3), 0.2, 0.12, _blush);
   }
+  if (!holding) return;
   // a eucalyptus leaf, brought from home
   const base = Offset(0.78, 0.6);
   const tip = Offset(1.3, -0.05);
@@ -949,30 +958,32 @@ void _orangutan(Canvas canvas) {
   }
 }
 
-void _horse(Canvas canvas) {
+void _horse(Canvas canvas, {bool holding = true}) {
   const coat = Color(0xFFE2B462);
   const mane = Color(0xFFFFF0D2);
   const maneShade = Color(0xFFF0D8A6);
   const muzzle = Color(0xFFF2D5A8);
   const pink = Color(0xFFF0B9A8);
-  // small, soft wings, a fan of feathers at each side: Tulpar is a flying horse
-  // in the old stories, and only just remembers how
-  for (final sd in [-1.0, 1.0]) {
-    for (var k = 0; k < 3; k++) {
-      final angle = sd * (0.55 + 0.42 * k);
-      final reach = 0.62 - 0.06 * k;
-      final base = Offset(sd * 0.74, -0.02 + 0.08 * k);
-      canvas.save();
-      canvas.translate(base.dx, base.dy);
-      canvas.rotate(angle);
-      _oval(
-        canvas,
-        Offset(0, -reach / 2),
-        0.25,
-        reach,
-        k == 1 ? const Color(0xFFFFFFFF) : const Color(0xFFEAF3F8),
-      );
-      canvas.restore();
+  if (holding) {
+    // small, soft wings, a fan of feathers at each side: Tulpar is a flying horse
+    // in the old stories, and only just remembers how
+    for (final sd in [-1.0, 1.0]) {
+      for (var k = 0; k < 3; k++) {
+        final angle = sd * (0.55 + 0.42 * k);
+        final reach = 0.62 - 0.06 * k;
+        final base = Offset(sd * 0.74, -0.02 + 0.08 * k);
+        canvas.save();
+        canvas.translate(base.dx, base.dy);
+        canvas.rotate(angle);
+        _oval(
+          canvas,
+          Offset(0, -reach / 2),
+          0.25,
+          reach,
+          k == 1 ? const Color(0xFFFFFFFF) : const Color(0xFFEAF3F8),
+        );
+        canvas.restore();
+      }
     }
   }
   // a long, soft mane falling on each side behind the head
@@ -1442,7 +1453,7 @@ void _gorilla(Canvas canvas) {
   _smile(canvas, 0.55, w: 0.2);
 }
 
-void _dolphin(Canvas canvas) {
+void _dolphin(Canvas canvas, {bool holding = true}) {
   // drawn in profile, facing right, and moved and shrunk to sit in the same
   // square as the rest
   canvas.save();
@@ -1460,30 +1471,44 @@ void _dolphin(Canvas canvas) {
   ]) {
     _disc(canvas, d.$1, d.$2, spray);
   }
-  // the dorsal fin, behind
-  canvas.drawPath(
-    _smoothShape(const [
-      Offset(-0.5, -0.55),
-      Offset(-0.8, -1.0),
-      Offset(-1.0, -0.4),
-      Offset(-0.7, -0.35),
-    ]),
-    _fill(deep),
-  );
-  // the pectoral fin, low at the side
-  _oval(canvas, const Offset(-0.48, 0.66), 0.34, 0.74, deep, tilt: 0.7);
+  if (holding) {
+    // the dorsal fin, behind
+    canvas.drawPath(
+      _smoothShape(const [
+        Offset(-0.5, -0.55),
+        Offset(-0.8, -1.0),
+        Offset(-1.0, -0.4),
+        Offset(-0.7, -0.35),
+      ]),
+      _fill(deep),
+    );
+    // the pectoral fin, low at the side
+    _oval(canvas, const Offset(-0.48, 0.66), 0.34, 0.74, deep, tilt: 0.7);
+  }
   // the round head and the body behind it
   _oval(canvas, const Offset(-0.2, -0.02), 1.7, 1.5, blue);
   // the pale underside and lower jaw
   canvas.drawPath(
-    _smoothShape(const [
-      Offset(-0.6, 0.55),
-      Offset(0.1, 0.42),
-      Offset(0.95, 0.3),
-      Offset(0.7, 0.55),
-      Offset(0.1, 0.78),
-      Offset(-0.5, 0.8),
-    ]),
+    _smoothShape(
+      holding
+          ? const [
+              Offset(-0.6, 0.55),
+              Offset(0.1, 0.42),
+              Offset(0.95, 0.3),
+              Offset(0.7, 0.55),
+              Offset(0.1, 0.78),
+              Offset(-0.5, 0.8),
+            ]
+          // with a body, the pale jaw runs on down into the belly
+          : const [
+              Offset(0.16, 0.6),
+              Offset(0.5, 0.34),
+              Offset(0.95, 0.3),
+              Offset(0.76, 0.58),
+              Offset(0.62, 0.9),
+              Offset(0.2, 0.95),
+            ],
+    ),
     _fill(belly),
   );
   // the beak, rounded and a little lighter than the head
@@ -1566,7 +1591,7 @@ void _kiwi(Canvas canvas) {
   }
 }
 
-void _stork(Canvas canvas) {
+void _stork(Canvas canvas, {bool holding = true}) {
   // drawn in profile, facing right, and moved and shrunk to sit in the same
   // square as the rest
   canvas.save();
@@ -1587,8 +1612,10 @@ void _stork(Canvas canvas) {
       ..strokeCap = StrokeCap.round
       ..color = white,
   );
-  // a little black at the edge of the wing
-  _oval(canvas, const Offset(-0.38, 1.0), 0.3, 0.56, black, tilt: 0.3);
+  if (holding) {
+    // a little black at the edge of the wing
+    _oval(canvas, const Offset(-0.38, 1.0), 0.3, 0.56, black, tilt: 0.3);
+  }
   // the round white head
   _disc(canvas, const Offset(0.04, -0.32), 0.46, white);
   // the long red beak, straight and a little heavy
@@ -1664,7 +1691,7 @@ void _capybara(Canvas canvas) {
   );
 }
 
-void _camel(Canvas canvas) {
+void _camel(Canvas canvas, {bool holding = true}) {
   // a Bactrian camel, the shaggy, two-humped kind of the steppe and the cold
   // deserts of Mongolia and Central Asia: a thick coat, a woolly topknot and a
   // beard
@@ -1674,17 +1701,19 @@ void _camel(Canvas canvas) {
   const face = Color(0xFFCDA672);
   const muzzle = Color(0xFFE3C79B);
   const pink = Color(0xFFEFB9A8);
-  // the two humps, rising behind the head
-  for (final sd in [-1.0, 1.0]) {
-    _oval(
-      canvas,
-      Offset(sd * 0.36, -1.02),
-      0.62,
-      0.7,
-      furDark,
-      tilt: sd * 0.12,
-    );
-    _oval(canvas, Offset(sd * 0.36, -1.0), 0.5, 0.56, fur, tilt: sd * 0.12);
+  if (holding) {
+    // the two humps, rising behind the head
+    for (final sd in [-1.0, 1.0]) {
+      _oval(
+        canvas,
+        Offset(sd * 0.36, -1.02),
+        0.62,
+        0.7,
+        furDark,
+        tilt: sd * 0.12,
+      );
+      _oval(canvas, Offset(sd * 0.36, -1.0), 0.5, 0.56, fur, tilt: sd * 0.12);
+    }
   }
   // a shaggy ring of coat round the head, in two tones
   for (var i = 0; i < 20; i++) {
@@ -1890,7 +1919,7 @@ void _falcon(Canvas canvas) {
   }
 }
 
-void _monal(Canvas canvas) {
+void _monal(Canvas canvas, {bool holding = true}) {
   // the male Himalayan monal, in profile, facing right, and moved and shrunk to
   // sit in the same square as the rest: a shining green head with a crest of
   // little paddles, a blue patch round the eye, a neck that runs from fire to
@@ -1920,8 +1949,10 @@ void _monal(Canvas canvas) {
   // the pale collar over the foot of the neck, and the violet back rising
   // behind it, so the neck grows out of the bird
   _oval(canvas, const Offset(0.02, 0.6), 1.04, 0.32, const Color(0xFF9CC9B8));
-  _oval(canvas, const Offset(-0.04, 1.0), 1.56, 0.7, violet);
-  _oval(canvas, const Offset(-0.4, 0.96), 0.56, 0.28, blue, tilt: 0.3);
+  if (holding) {
+    _oval(canvas, const Offset(-0.04, 1.0), 1.56, 0.7, violet);
+    _oval(canvas, const Offset(-0.4, 0.96), 0.56, 0.28, blue, tilt: 0.3);
+  }
   // the crest: thin stems curling back, each ending in a little paddle
   final stem = Paint()
     ..style = PaintingStyle.stroke

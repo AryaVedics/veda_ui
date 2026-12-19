@@ -26,6 +26,7 @@ export 'src/data_reveal.dart';
 export 'src/deciduous_tree.dart';
 export 'src/fine_star.dart';
 export 'src/forest_animals.dart';
+export 'src/forest_bodies.dart';
 export 'src/forest_friends.dart';
 export 'src/forest_friends_page.dart';
 export 'src/ui_scale.dart';
