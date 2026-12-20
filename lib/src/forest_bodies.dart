@@ -28,10 +28,18 @@ class ForestPose {
     this.tailLeft = false,
     this.turn = 0,
     this.face,
+    this.crossed = false,
+    this.calm = false,
   });
 
   final Offset handL, handR, footL, footR;
   final bool sitting;
+
+  /// Sitting with the legs folded and crossed in front, as in meditation.
+  final bool crossed;
+
+  /// The eyes gently closed.
+  final bool calm;
 
   /// Turns in radians: the whole friend about the feet, and the head alone.
   final double lean, headTilt;
@@ -82,6 +90,15 @@ class ForestPose {
   static const cheer = ForestPose(
     handL: Offset(-1.1, -1.62),
     handR: Offset(1.1, -1.62),
+  );
+
+  /// Cross-legged, paws resting on the knees, eyes closed.
+  static const meditate = ForestPose(
+    sitting: true,
+    crossed: true,
+    calm: true,
+    handL: Offset(-0.62, -0.38),
+    handR: Offset(0.62, -0.38),
   );
 }
 
@@ -729,7 +746,9 @@ void paintForestFriend(
     }
     _torso(canvas, coat, pose.torsoY);
   }
-  if (pose.sitting) {
+  if (pose.sitting && pose.crossed) {
+    _crossedLegs(canvas, coat);
+  } else if (pose.sitting) {
     _sole(canvas, coat, -1);
     _sole(canvas, coat, 1);
   }
@@ -778,7 +797,11 @@ void _head(
     special: special,
     holding: false,
   );
-  if (happy) _happyEyes(canvas, coat, special);
+  if (happy) {
+    _happyEyes(canvas, coat, special);
+  } else if (pose.calm) {
+    _happyEyes(canvas, coat, special, calm: true);
+  }
   canvas.restore();
 }
 
@@ -1694,6 +1717,60 @@ void _sole(Canvas canvas, _Coat coat, double s) {
   }
 }
 
+/// Legs folded in front, as in meditation: the knees out to the sides and the
+/// shins crossing at the ankles, the right one over the left, each foot turned
+/// up a little so its sole shows. A bird simply settles down on its feet.
+void _crossedLegs(Canvas canvas, _Coat coat) {
+  if (coat.feet == _Feet.claws) return;
+  final thick = coat.leg + 0.02, half = coat.width / 2;
+  for (final s in [-1.0, 1.0]) {
+    final over = s > 0;
+    final knee = Offset(s * (half + 0.02), over ? -0.22 : -0.17);
+    final foot = Offset(-s * half * 0.22, over ? -0.27 : -0.13);
+    final path = Path()
+      ..moveTo(knee.dx, knee.dy)
+      ..quadraticBezierTo(
+        (knee.dx + foot.dx) / 2,
+        (knee.dy + foot.dy) / 2 + 0.1,
+        foot.dx,
+        foot.dy,
+      );
+    canvas.drawPath(path, _stroke(coat.edge, thick + 0.05));
+    canvas.drawPath(path, _stroke(coat.limb, thick));
+    final m = path.computeMetrics().first;
+    if (coat.marks == _Marks.stripes) {
+      for (final t in [0.3, 0.52]) {
+        _across(canvas, m, t, thick * 0.3, 0.055, _ink);
+      }
+    } else if (coat.marks == _Marks.rosettes) {
+      for (final t in [0.32, 0.6]) {
+        final p = m.getTangentForOffset(m.length * t)!.position;
+        _rosette(canvas, p, 0.05, coat.tip);
+      }
+    }
+    // the foot, just past the end of the shin
+    final at = foot + Offset(-s * 0.06, -0.03);
+    if (coat.hoofed) {
+      _oval(canvas, at, thick * 0.7 + 0.05, thick + 0.05, coat.edge);
+      _oval(canvas, at, thick * 0.7, thick, coat.paw);
+      continue;
+    }
+    _oval(canvas, at, thick + 0.02, thick + 0.1, coat.edge);
+    _oval(
+      canvas,
+      at,
+      thick - 0.03,
+      thick + 0.05,
+      coat.socks || coat.plainSoles ? coat.paw : coat.limb,
+    );
+    if (coat.nails || coat.plainSoles) continue;
+    _oval(canvas, at + const Offset(0, 0.03), 0.13, 0.15, coat.pad);
+    for (final y in [-0.1, -0.02]) {
+      _oval(canvas, at + Offset(-s * 0.1, y * 1.4 + 0.02), 0.06, 0.06, coat.pad);
+    }
+  }
+}
+
 void _arm(Canvas canvas, _Coat coat, double s, Offset hand, ForestPose pose) {
   final shoulder = Offset(s * 0.42, pose.torsoY - 0.24);
   // the elbow bows outwards
@@ -1882,22 +1959,29 @@ void _tail(Canvas canvas, _Coat coat, ForestPose pose) {
   }
 }
 
-/// Covers the open eyes with two upturned curves.
-void _happyEyes(Canvas canvas, _Coat coat, bool special) {
+/// Covers the open eyes with two upturned curves, or with [calm], two soft
+/// downturned ones, closed as in meditation.
+void _happyEyes(
+  Canvas canvas,
+  _Coat coat,
+  bool special, {
+  bool calm = false,
+}) {
   // Mei's eyes sit a little wider than Bao's
   final eye = special ? const Offset(0.5, 0.03) : coat.eye;
   final w = coat.lashWidth;
   for (final s in coat.sideFace ? [1.0] : [-1.0, 1.0]) {
     final at = Offset(s * eye.dx, eye.dy);
     canvas.drawCircle(at, coat.lidSize, _fill(coat.lid));
+    final y = calm ? at.dy - 0.01 : at.dy + 0.04;
     canvas.drawPath(
       Path()
-        ..moveTo(at.dx - w, at.dy + 0.04)
+        ..moveTo(at.dx - w, y)
         ..quadraticBezierTo(
           at.dx,
-          at.dy + 0.04 - 0.18 * w / 0.11,
+          y + (calm ? 0.13 : -0.18) * w / 0.11,
           at.dx + w,
-          at.dy + 0.04,
+          y,
         ),
       _stroke(coat.lash, 0.05),
     );
