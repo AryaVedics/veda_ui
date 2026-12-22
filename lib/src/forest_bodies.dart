@@ -11,7 +11,18 @@ import 'package:flutter/material.dart';
 
 import 'forest_animals.dart';
 
+part 'forest_pairs.dart';
+part 'forest_poses.dart';
+
 const _ink = Color(0xFF2A211C);
+
+/// How a friend feels: happy closes the eyes in a smile, wide opens them in
+/// surprise, and sad lowers the lids under worried brows. A laugh and a yawn
+/// open the mouth; a thinker looks up with a raised brow, a stargazer without.
+enum ForestMood { plain, happy, wide, sad, laugh, yawn, thinking, gazing }
+
+/// Poses down on the ground, drawn from the side.
+enum ForestFloor { none, asleep, child, cat, cow, laughing, stargazing }
 
 /// Where a friend's hands, feet and head go. Left and right are as seen.
 class ForestPose {
@@ -30,6 +41,15 @@ class ForestPose {
     this.face,
     this.crossed = false,
     this.calm = false,
+    this.mood = ForestMood.plain,
+    this.hop = 0,
+    this.headDrop = 0,
+    this.stepping = false,
+    this.kneesUp = false,
+    this.treeLeg = false,
+    this.floor = ForestFloor.none,
+    this.elbowL,
+    this.elbowR,
   });
 
   final Offset handL, handR, footL, footR;
@@ -40,6 +60,27 @@ class ForestPose {
 
   /// The eyes gently closed.
   final bool calm;
+
+  final ForestMood mood;
+
+  /// How far off the ground a jump is, and how far the head hangs.
+  final double hop, headDrop;
+
+  /// Seen from the side, facing [turn], with feet and hands where they are
+  /// placed as if facing right: left is the near one, right the far one.
+  final bool stepping;
+
+  /// Sitting with the knees drawn up in front.
+  final bool kneesUp;
+
+  /// The left foot rests against the other leg, as in the tree pose.
+  final bool treeLeg;
+
+  /// Where an elbow goes, when it should not just bow outwards.
+  final Offset? elbowL, elbowR;
+
+  /// Down on the ground, the head on the left, or on the right with [turn] 1.
+  final ForestFloor floor;
 
   /// Turns in radians: the whole friend about the feet, and the head alone.
   final double lean, headTilt;
@@ -99,6 +140,153 @@ class ForestPose {
     calm: true,
     handL: Offset(-0.62, -0.38),
     handR: Offset(0.62, -0.38),
+  );
+
+  static const run = ForestPose(
+    stepping: true,
+    turn: 1,
+    handL: Offset(0.66, -0.98),
+    handR: Offset(-0.6, -0.9),
+    footL: Offset(-0.72, -0.4),
+    footR: Offset(0.52, -0.2),
+    lean: 0.12,
+    hop: 0.14,
+  );
+
+  /// On tiptoe, paws out in front.
+  static const sneak = ForestPose(
+    stepping: true,
+    turn: 1,
+    handL: Offset(0.7, -0.84),
+    handR: Offset(0.86, -0.96),
+    footL: Offset(0.46, -0.32),
+    footR: Offset(-0.16, -0.1),
+    lean: 0.1,
+  );
+  static const dance = ForestPose(
+    handL: Offset(-1.06, -1.42),
+    handR: Offset(0.64, -0.7),
+    footL: Offset(-0.5, -0.3),
+    footR: Offset(0.16, -0.1),
+    lean: 0.1,
+    headTilt: -0.12,
+    mood: ForestMood.happy,
+  );
+  static const surprised = ForestPose(
+    handL: Offset(-1.04, -1.26),
+    handR: Offset(1.04, -1.26),
+    footL: Offset(-0.42, -0.14),
+    footR: Offset(0.42, -0.14),
+    hop: 0.22,
+    mood: ForestMood.wide,
+  );
+
+  /// Waving with both arms.
+  static const hello = ForestPose(
+    handL: Offset(-1.12, -1.6),
+    handR: Offset(1.16, -1.34),
+    footR: Offset(0.42, -0.22),
+    lean: -0.05,
+    headTilt: 0.08,
+  );
+
+  /// Standing on one leg, paws together.
+  static const tree = ForestPose(
+    handL: Offset(-0.08, -0.84),
+    handR: Offset(0.08, -0.84),
+    footR: Offset(0.12, -0.1),
+    treeLeg: true,
+    calm: true,
+  );
+
+  /// Sitting with something in both paws: a book, or a cup to sip from.
+  static const read = ForestPose(
+    sitting: true,
+    crossed: true,
+    handL: Offset(-0.44, -0.44),
+    handR: Offset(0.44, -0.44),
+  );
+  static const sip = ForestPose(
+    sitting: true,
+    handL: Offset(-0.2, -0.56),
+    handR: Offset(0.2, -0.56),
+    calm: true,
+  );
+  static const sulk = ForestPose(
+    sitting: true,
+    kneesUp: true,
+    handL: Offset(-0.06, -0.4),
+    handR: Offset(0.08, -0.46),
+    headTilt: 0.1,
+    headDrop: 0.06,
+    mood: ForestMood.sad,
+  );
+  static const sleep = ForestPose(floor: ForestFloor.asleep, calm: true);
+  static const child = ForestPose(floor: ForestFloor.child, calm: true);
+  static const cat = ForestPose(floor: ForestFloor.cat, calm: true);
+  static const cow = ForestPose(floor: ForestFloor.cow, calm: true);
+
+  /// Rolling on the back with a paw on the tummy.
+  static const laugh = ForestPose(
+    floor: ForestFloor.laughing,
+    mood: ForestMood.laugh,
+  );
+
+  /// On the back, paws behind the head, looking up.
+  static const stargaze = ForestPose(
+    floor: ForestFloor.stargazing,
+    mood: ForestMood.gazing,
+  );
+
+  /// A paw on the chin, the other under the elbow.
+  static const think = ForestPose(
+    handL: Offset(0.36, -0.68),
+    handR: Offset(0.24, -1.13),
+    elbowL: Offset(-0.4, -0.56),
+    elbowR: Offset(0.92, -0.62),
+    headTilt: 0.08,
+    mood: ForestMood.thinking,
+  );
+
+  /// Holding something out to someone.
+  static const give = ForestPose(
+    handL: Offset(0.42, -0.72),
+    handR: Offset(0.7, -0.84),
+    lean: 0.05,
+    headTilt: 0.04,
+  );
+  static const namaste = ForestPose(
+    handL: Offset(-0.07, -0.82),
+    handR: Offset(0.07, -0.82),
+    headDrop: 0.08,
+    calm: true,
+  );
+  static const yawn = ForestPose(
+    handL: Offset(-0.98, -1.66),
+    handR: Offset(1.08, -1.42),
+    lean: -0.04,
+    headTilt: -0.12,
+    mood: ForestMood.yawn,
+  );
+
+  /// Both paws on the cheeks, washing the face.
+  static const wash = ForestPose(
+    handL: Offset(-0.52, -1.3),
+    handR: Offset(0.52, -1.3),
+    elbowL: Offset(-0.98, -0.92),
+    elbowR: Offset(0.98, -0.92),
+    calm: true,
+  );
+  static const water = ForestPose(
+    handL: Offset(0.4, -0.76),
+    handR: Offset(0.76, -1.0),
+    lean: 0.05,
+  );
+
+  /// One paw on the pot, the other on the spoon.
+  static const stir = ForestPose(
+    handL: Offset(-0.5, -0.56),
+    handR: Offset(0.34, -0.86),
   );
 }
 
@@ -697,7 +885,7 @@ Offset _headAt(_Coat coat, ForestPose pose) {
       : 0.0;
   return Offset(
     pose.headShift + (side == null ? 0 : side.neck * _facing(pose)),
-    pose.headY - coat.lift + drop,
+    pose.headY - coat.lift + drop + pose.headDrop,
   );
 }
 
@@ -717,7 +905,19 @@ void paintForestFriend(
   canvas.save();
   canvas.translate(ground.dx, ground.dy);
   canvas.scale(radius);
+  pose = _fitted(coat, pose);
+  if (pose.floor != ForestFloor.none) {
+    _onFloor(canvas, animal, coat, pose, special: special, happy: happy);
+    canvas.restore();
+    return;
+  }
   _shadow(canvas);
+  if (pose.hop != 0) canvas.translate(0, -pose.hop);
+  if (pose.stepping) {
+    _stepping(canvas, animal, coat, pose, special: special, happy: happy);
+    canvas.restore();
+    return;
+  }
   canvas.rotate(pose.lean);
   if (coat.floats && pose.footR.dy < -0.2) canvas.translate(0, -0.2);
   if (coat.feet == _Feet.fins) {
@@ -741,12 +941,15 @@ void paintForestFriend(
   } else {
     _onBack(canvas, coat, pose);
     if (!pose.sitting) {
-      _leg(canvas, coat, -1, pose.footL);
+      if (!pose.treeLeg) _leg(canvas, coat, -1, pose.footL);
       _leg(canvas, coat, 1, pose.footR);
     }
     _torso(canvas, coat, pose.torsoY);
+    if (pose.treeLeg) _treeLeg(canvas, coat);
   }
-  if (pose.sitting && pose.crossed) {
+  if (pose.kneesUp) {
+    _knees(canvas, coat);
+  } else if (pose.sitting && pose.crossed) {
     _crossedLegs(canvas, coat);
   } else if (pose.sitting) {
     _sole(canvas, coat, -1);
@@ -796,10 +999,23 @@ void _head(
     1,
     special: special,
     holding: false,
+    mouth: switch (pose.mood) {
+      ForestMood.wide || ForestMood.yawn => AnimalMouth.open,
+      ForestMood.laugh => AnimalMouth.laugh,
+      ForestMood.sad => AnimalMouth.frown,
+      _ => AnimalMouth.smile,
+    },
   );
-  if (happy) {
+  if (pose.mood == ForestMood.wide ||
+      pose.mood == ForestMood.sad ||
+      pose.mood == ForestMood.thinking ||
+      pose.mood == ForestMood.gazing) {
+    _feeling(canvas, coat, special, pose.mood);
+  } else if (happy ||
+      pose.mood == ForestMood.happy ||
+      pose.mood == ForestMood.laugh) {
     _happyEyes(canvas, coat, special);
-  } else if (pose.calm) {
+  } else if (pose.calm || pose.mood == ForestMood.yawn) {
     _happyEyes(canvas, coat, special, calm: true);
   }
   canvas.restore();
@@ -1349,10 +1565,21 @@ void _sideBody(Canvas canvas, _Coat coat, ForestPose pose) {
       }
     }
   }
-  final y = pose.torsoY;
-  canvas.translate(0, y);
+  _sideTorso(canvas, coat, pose);
+  canvas.restore();
+}
+
+/// The body alone from the side, the front to the right.
+void _sideTorso(
+  Canvas canvas,
+  _Coat coat,
+  ForestPose pose, {
+  bool onBack = true,
+}) {
+  canvas.save();
+  canvas.translate(0, pose.torsoY);
   canvas.rotate(-0.1); // leaning back a little under the big head
-  _onBack(canvas, coat, pose, side: true);
+  if (onBack) _onBack(canvas, coat, pose, side: true);
   _fluff(
     canvas,
     coat,
@@ -1766,7 +1993,13 @@ void _crossedLegs(Canvas canvas, _Coat coat) {
     if (coat.nails || coat.plainSoles) continue;
     _oval(canvas, at + const Offset(0, 0.03), 0.13, 0.15, coat.pad);
     for (final y in [-0.1, -0.02]) {
-      _oval(canvas, at + Offset(-s * 0.1, y * 1.4 + 0.02), 0.06, 0.06, coat.pad);
+      _oval(
+        canvas,
+        at + Offset(-s * 0.1, y * 1.4 + 0.02),
+        0.06,
+        0.06,
+        coat.pad,
+      );
     }
   }
 }
@@ -1778,7 +2011,13 @@ void _arm(Canvas canvas, _Coat coat, double s, Offset hand, ForestPose pose) {
     (shoulder.dx + hand.dx) / 2 + s * 0.16,
     (shoulder.dy + hand.dy) / 2 + 0.1,
   );
-  _limb(canvas, coat, shoulder, elbow, hand);
+  _limb(
+    canvas,
+    coat,
+    shoulder,
+    (s < 0 ? pose.elbowL : pose.elbowR) ?? elbow,
+    hand,
+  );
 }
 
 void _limb(
@@ -1961,12 +2200,7 @@ void _tail(Canvas canvas, _Coat coat, ForestPose pose) {
 
 /// Covers the open eyes with two upturned curves, or with [calm], two soft
 /// downturned ones, closed as in meditation.
-void _happyEyes(
-  Canvas canvas,
-  _Coat coat,
-  bool special, {
-  bool calm = false,
-}) {
+void _happyEyes(Canvas canvas, _Coat coat, bool special, {bool calm = false}) {
   // Mei's eyes sit a little wider than Bao's
   final eye = special ? const Offset(0.5, 0.03) : coat.eye;
   final w = coat.lashWidth;

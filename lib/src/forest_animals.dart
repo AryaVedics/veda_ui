@@ -88,6 +88,12 @@ String friendNameOf(ForestAnimal a, {bool special = false}) => switch (a) {
 
 const _ink = Color(0xFF2A211C);
 
+/// What the mouth does; the everyday faces smile. A beak stays as it is.
+enum AnimalMouth { smile, open, frown, laugh }
+
+// set only while a head is being painted, for the shared mouth below
+AnimalMouth _mouth = AnimalMouth.smile;
+
 /// [holding] false leaves out what a full body (forest_bodies.dart) carries
 /// instead: Mei's bamboo, Jarrah's leaf, Tulpar's wings, Bayar's humps,
 /// Thalassa's fins, Nazm's fan, and the edge of Vesna's and Danphe's backs.
@@ -98,7 +104,9 @@ void paintAnimalHead(
   double radius, {
   bool special = false,
   bool holding = true,
+  AnimalMouth mouth = AnimalMouth.smile,
 }) {
+  _mouth = mouth;
   canvas.save();
   canvas.translate(centre.dx, centre.dy);
   canvas.scale(radius);
@@ -165,6 +173,7 @@ void paintAnimalHead(
       _wolf(canvas);
   }
   canvas.restore();
+  _mouth = AnimalMouth.smile;
 }
 
 Paint _fill(Color c) => Paint()..color = c;
@@ -222,6 +231,33 @@ void _smile(Canvas canvas, double y, {double w = 0.16}) {
     ..strokeWidth = 0.035
     ..strokeCap = StrokeCap.round
     ..color = _ink;
+  if (_mouth == AnimalMouth.open) {
+    _oval(canvas, Offset(0, y + 0.06), 0.19, 0.22, _ink);
+    _oval(canvas, Offset(0, y + 0.11), 0.11, 0.09, const Color(0xFFE56F7A));
+    return;
+  }
+  if (_mouth == AnimalMouth.laugh) {
+    final grin = Path()
+      ..moveTo(-0.16, y - 0.02)
+      ..quadraticBezierTo(0, y + 0.03, 0.16, y - 0.02)
+      ..cubicTo(0.15, y + 0.24, -0.15, y + 0.24, -0.16, y - 0.02)
+      ..close();
+    canvas.drawPath(grin, _fill(_ink));
+    canvas.save();
+    canvas.clipPath(grin);
+    _oval(canvas, Offset(0, y + 0.16), 0.2, 0.13, const Color(0xFFE56F7A));
+    canvas.restore();
+    return;
+  }
+  if (_mouth == AnimalMouth.frown) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(-w * 0.75, y + 0.08)
+        ..quadraticBezierTo(0, y - 0.05, w * 0.75, y + 0.08),
+      p,
+    );
+    return;
+  }
   canvas.drawPath(
     Path()
       ..moveTo(-w, y)
@@ -355,13 +391,15 @@ void _pandaWithBamboo(Canvas canvas, {bool holding = true}) {
   }
   _nose(canvas, const Offset(0, 0.2), _ink, w: 0.13);
   // the happy open smile with a tiny tongue
-  canvas.drawPath(
-    Path()
-      ..moveTo(-0.12, 0.36)
-      ..quadraticBezierTo(0, 0.5, 0.12, 0.36)
-      ..close(),
-    _fill(const Color(0xFFE56F7A)),
-  );
+  if (_mouth == AnimalMouth.smile) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(-0.12, 0.36)
+        ..quadraticBezierTo(0, 0.5, 0.12, 0.36)
+        ..close(),
+      _fill(const Color(0xFFE56F7A)),
+    );
+  }
   _smile(canvas, 0.34, w: 0.12);
   if (holding) {
     final stalk = Paint()
@@ -1405,6 +1443,7 @@ void _wolf(Canvas canvas) {
     ..strokeWidth = 0.035
     ..color = nose;
   canvas.drawLine(const Offset(0, 0.66), const Offset(0, 0.74), mouth);
+  if (_mouth != AnimalMouth.smile) return _smile(canvas, 0.78);
   canvas.drawPath(
     Path()
       ..moveTo(-0.2, 0.72)
