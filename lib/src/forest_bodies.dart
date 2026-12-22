@@ -13,13 +13,29 @@ import 'forest_animals.dart';
 
 part 'forest_pairs.dart';
 part 'forest_poses.dart';
+part 'forest_stories.dart';
 
 const _ink = Color(0xFF2A211C);
 
 /// How a friend feels: happy closes the eyes in a smile, wide opens them in
 /// surprise, and sad lowers the lids under worried brows. A laugh and a yawn
 /// open the mouth; a thinker looks up with a raised brow, a stargazer without.
-enum ForestMood { plain, happy, wide, sad, laugh, yawn, thinking, gazing }
+/// Shy blushes and peeks with one eye, cross lowers the brows and puffs the
+/// cheeks, teary has great wet eyes, and crying lets it all out.
+enum ForestMood {
+  plain,
+  happy,
+  wide,
+  sad,
+  laugh,
+  yawn,
+  thinking,
+  gazing,
+  shy,
+  cross,
+  teary,
+  crying,
+}
 
 /// Poses down on the ground, drawn from the side.
 enum ForestFloor { none, asleep, child, cat, cow, laughing, stargazing }
@@ -50,6 +66,9 @@ class ForestPose {
     this.floor = ForestFloor.none,
     this.elbowL,
     this.elbowR,
+    this.armsBehind = false,
+    this.gait,
+    this.fast = false,
   });
 
   final Offset handL, handR, footL, footR;
@@ -90,6 +109,14 @@ class ForestPose {
 
   /// Draws the arms over the face, for holding something up.
   final bool armsInFront;
+
+  /// The paws meet behind the back, with something to hide perhaps.
+  final bool armsBehind;
+
+  /// How far through a walk or a run, 0 to 1 for two steps, [fast] for a run.
+  /// See [ForestPose.stride].
+  final double? gait;
+  final bool fast;
 
   /// The tail shows on the right unless this is set.
   final bool tailLeft;
@@ -288,6 +315,83 @@ class ForestPose {
     handL: Offset(-0.5, -0.56),
     handR: Offset(0.34, -0.86),
   );
+
+  /// Paws on hot cheeks.
+  static const shy = ForestPose(
+    handL: Offset(-0.48, -1.42),
+    handR: Offset(0.48, -1.42),
+    elbowL: Offset(-0.9, -0.94),
+    elbowR: Offset(0.9, -0.94),
+    footL: Offset(-0.18, -0.1),
+    footR: Offset(0.18, -0.1),
+    headTilt: 0.1,
+    mood: ForestMood.shy,
+  );
+
+  /// Arms folded, one foot up to tap.
+  static const cross = ForestPose(
+    handL: Offset(0.32, -0.72),
+    handR: Offset(-0.3, -0.86),
+    elbowL: Offset(-0.56, -0.54),
+    elbowR: Offset(0.6, -0.62),
+    footR: Offset(0.42, -0.18),
+    mood: ForestMood.cross,
+  );
+
+  /// Trying hard not to cry, and then not trying any more.
+  static const teary = ForestPose(
+    handL: Offset(-0.1, -0.78),
+    handR: Offset(0.1, -0.78),
+    footL: Offset(-0.18, -0.1),
+    footR: Offset(0.18, -0.1),
+    headDrop: 0.05,
+    mood: ForestMood.teary,
+  );
+  static const cry = ForestPose(
+    sitting: true,
+    handL: Offset(-0.34, -0.46),
+    handR: Offset(0.34, -0.46),
+    headTilt: 0.05,
+    mood: ForestMood.crying,
+  );
+
+  /// Paws behind the back, looking anywhere else.
+  static const hide = ForestPose(
+    armsBehind: true,
+    handL: Offset(-0.2, -0.56),
+    handR: Offset(0.2, -0.56),
+    elbowL: Offset(-0.98, -0.66),
+    elbowR: Offset(0.98, -0.66),
+    headTilt: -0.08,
+    mood: ForestMood.gazing,
+  );
+
+  /// Walking, or running when [fast], seen from the side: [t] goes from 0 to 1
+  /// over two steps and round again without a jump. [way] is 1 to the right.
+  static ForestPose stride(
+    double t, {
+    bool fast = false,
+    double way = 1,
+    ForestMood mood = ForestMood.plain,
+  }) {
+    final a = 2 * math.pi * t;
+    final near = -math.cos(a); // the arm goes against the leg on its side
+    Offset hand(double swing) => fast
+        ? Offset(0.04 + 0.56 * swing, -0.84 - 0.12 * swing)
+        : Offset(0.06 + 0.4 * swing, -0.52 - 0.1 * swing.abs());
+    return ForestPose(
+      stepping: true,
+      gait: t - t.floorToDouble(),
+      fast: fast,
+      turn: way,
+      handL: hand(near),
+      handR: hand(-near),
+      lean: fast ? 0.12 : 0.03,
+      hop: fast ? 0.05 + 0.09 * (1 - math.cos(2 * a - 0.6)) : 0,
+      headTilt: (fast ? 0.03 : 0.04) * math.sin(a),
+      mood: mood,
+    );
+  }
 }
 
 enum _Tail {
@@ -912,6 +1016,12 @@ void paintForestFriend(
     return;
   }
   _shadow(canvas);
+  void behind() {
+    if (!pose.armsBehind) return;
+    _arm(canvas, coat, -1, pose.handL, pose);
+    _arm(canvas, coat, 1, pose.handR, pose);
+  }
+
   if (pose.hop != 0) canvas.translate(0, -pose.hop);
   if (pose.stepping) {
     _stepping(canvas, animal, coat, pose, special: special, happy: happy);
@@ -944,6 +1054,7 @@ void paintForestFriend(
       if (!pose.treeLeg) _leg(canvas, coat, -1, pose.footL);
       _leg(canvas, coat, 1, pose.footR);
     }
+    behind();
     _torso(canvas, coat, pose.torsoY);
     if (pose.treeLeg) _treeLeg(canvas, coat);
   }
@@ -959,7 +1070,7 @@ void paintForestFriend(
   // a raised arm goes over the cheek or ear, a lowered one tucks under the chin
   final raisedL = pose.armsInFront || pose.handL.dy < pose.headY + 0.75;
   final raisedR = pose.armsInFront || pose.handR.dy < pose.headY + 0.75;
-  if (held == null) {
+  if (held == null && !pose.armsBehind) {
     if (!raisedL) _arm(canvas, coat, -1, pose.handL, pose);
     if (!raisedR) _arm(canvas, coat, 1, pose.handR, pose);
   }
@@ -1000,9 +1111,13 @@ void _head(
     special: special,
     holding: false,
     mouth: switch (pose.mood) {
-      ForestMood.wide || ForestMood.yawn => AnimalMouth.open,
+      ForestMood.wide ||
+      ForestMood.yawn ||
+      ForestMood.crying => AnimalMouth.open,
       ForestMood.laugh => AnimalMouth.laugh,
-      ForestMood.sad => AnimalMouth.frown,
+      ForestMood.sad ||
+      ForestMood.cross ||
+      ForestMood.teary => AnimalMouth.frown,
       _ => AnimalMouth.smile,
     },
   );
@@ -1011,6 +1126,11 @@ void _head(
       pose.mood == ForestMood.thinking ||
       pose.mood == ForestMood.gazing) {
     _feeling(canvas, coat, special, pose.mood);
+  } else if (pose.mood == ForestMood.shy ||
+      pose.mood == ForestMood.cross ||
+      pose.mood == ForestMood.teary ||
+      pose.mood == ForestMood.crying) {
+    _strongFeeling(canvas, coat, special, pose.mood);
   } else if (happy ||
       pose.mood == ForestMood.happy ||
       pose.mood == ForestMood.laugh) {
@@ -1228,6 +1348,23 @@ void _longNeckedBody(Canvas canvas, _Coat coat, ForestPose pose) {
   if (pose.sitting) {
     for (final x in [0.1, 0.36]) {
       _claw(canvas, coat, Offset(middle.dx + x, -0.1), ahead: 1);
+    }
+  } else if (pose.gait != null) {
+    for (final (x, p) in [(0.16, 0.5), (-0.1, 0.0)]) {
+      final hip = Offset(middle.dx + x, bottom);
+      final (at, _) = _stepAt(pose.gait! + p, pose.fast);
+      final foot = Offset(middle.dx + 0.03 + at.dx * 0.8, at.dy);
+      final knee = Offset(
+        (hip.dx + foot.dx) / 2 + 0.1 - (at.dy + 0.1) * 0.5,
+        (hip.dy + foot.dy) / 2,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(hip.dx, hip.dy)
+          ..quadraticBezierTo(knee.dx, knee.dy, foot.dx, foot.dy),
+        _stroke(coat.pad, side.leg),
+      );
+      _claw(canvas, coat, foot, ahead: 1);
     }
   } else {
     final lifted = pose.footR.dy < -0.2;

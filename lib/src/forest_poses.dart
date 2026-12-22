@@ -23,8 +23,11 @@ ForestPose _fitted(_Coat coat, ForestPose pose) {
     bool lifted = false,
     bool calm = true,
     ForestMood mood = ForestMood.plain,
+    bool walking = false,
   }) => ForestPose(
     face: face,
+    gait: walking ? pose.gait : null,
+    fast: walking && pose.fast,
     handL: face > 0 ? back : near(front.dx, front.dy),
     handR: face > 0 ? front : near(back.dx, back.dy),
     footR: lifted ? const Offset(0.28, -0.3) : const Offset(0.28, -0.1),
@@ -38,6 +41,39 @@ ForestPose _fitted(_Coat coat, ForestPose pose) {
     mood: mood,
   );
   const rest = Offset(-0.62, -0.4);
+  if (side && pose.gait != null) {
+    final beat = math.sin(4 * math.pi * pose.gait!);
+    return sideways(
+      back: pose.fast ? Offset(-1.0, -1.2 - 0.26 * beat) : rest,
+      lifted: true,
+      walking: true,
+      lean: pose.fast ? 0.12 : 0.03 + (fins ? 0.03 * beat : 0),
+      hop: fins && !pose.fast ? 0.05 + 0.04 * beat : pose.hop,
+      calm: false,
+      mood: pose.mood,
+    );
+  }
+  // a wing or a flipper goes to the cheek, or tight across the front
+  if (side && pose.mood == ForestMood.shy && pose.handL.dy < -1.2) {
+    return ForestPose(
+      face: face,
+      handL: face > 0 ? const Offset(0.44, -1.2) : const Offset(-0.66, -0.66),
+      handR: face > 0 ? const Offset(0.66, -0.66) : const Offset(-0.44, -1.2),
+      headTilt: 0.1 * face,
+      sitting: pose.sitting,
+      mood: pose.mood,
+    );
+  }
+  if (side && pose.mood == ForestMood.cross && pose.elbowL != null) {
+    return ForestPose(
+      face: face,
+      handL: face > 0 ? const Offset(0.5, -0.8) : const Offset(-0.66, -0.66),
+      handR: face > 0 ? const Offset(0.66, -0.66) : const Offset(-0.5, -0.8),
+      headTilt: -0.08 * face,
+      sitting: pose.sitting,
+      mood: pose.mood,
+    );
+  }
   if (side && pose.stepping) {
     final fast = pose.hop > 0;
     return sideways(
@@ -268,9 +304,13 @@ void _bentLeg(
   Offset knee,
   Offset foot, {
   double turn = 0,
+  bool rolling = false,
 }) {
-  // flat on the ground, the ankle ends above the sole
-  final ankle = turn == 0 && foot.dy > -0.16
+  // flat on the ground, the ankle ends above the sole; [rolling] keeps it
+  // there however the foot turns
+  final ankle = rolling
+      ? foot + Offset(math.sin(turn), -math.cos(turn)) * 0.1
+      : turn == 0 && foot.dy > -0.16
       ? foot - const Offset(0, 0.1)
       : foot;
   final path = Path()
@@ -330,8 +370,20 @@ void _stepping(
       Offset.lerp(from, to, 0.5)! + const Offset(-0.04, 0.2);
   const far = Offset(0.16, -1.02), near = Offset(-0.06, -1.0);
   _limb(canvas, coat, far, bend(far, pose.handR), pose.handR);
-  leg(0.14, pose.footR);
-  leg(-0.1, pose.footL);
+  if (pose.gait == null) {
+    leg(0.14, pose.footR);
+    leg(-0.1, pose.footL);
+  } else {
+    for (final (x, p) in [(0.1, 0.5), (-0.06, 0.0)]) {
+      final (at, turn) = _stepAt(pose.gait! + p, pose.fast);
+      final hip = Offset(x, -0.52);
+      final knee = Offset(
+        (hip.dx + at.dx) / 2 + 0.12 - (at.dy + 0.1) * 0.5,
+        (hip.dy + at.dy) / 2 - 0.04,
+      );
+      _bentLeg(canvas, coat, hip, knee, at, turn: turn, rolling: true);
+    }
+  }
   _sideTorso(canvas, coat, ForestPose.stand);
   _limb(canvas, coat, near, bend(near, pose.handL), pose.handL, joined: true);
   canvas.restore();
@@ -342,7 +394,7 @@ void _stepping(
     animal,
     ForestPose(
       headShift: 0.12 * way,
-      headTilt: -pose.lean * way * 0.6,
+      headTilt: -pose.lean * way * 0.6 + pose.headTilt,
       calm: pose.calm,
       mood: pose.mood,
     ),
