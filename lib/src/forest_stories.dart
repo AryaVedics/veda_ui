@@ -237,7 +237,7 @@ void paintForestCross(
     special: special,
     pose: ForestPose.cross,
   );
-  final coat = _coats[animal]!;
+  final coat = _coatOf(animal);
   final head = _headAt(coat, ForestPose.cross);
   canvas.save();
   canvas.translate(ground.dx, ground.dy);
@@ -283,7 +283,7 @@ void paintForestHiding(
   double radius, {
   bool special = false,
 }) {
-  final coat = _coats[animal]!;
+  final coat = _coatOf(animal);
   // behind the wide ones it has to stick out further
   final out = coat.sideFace
       ? Offset(coat.profile == null ? -1.0 : -0.86, -0.72)
@@ -527,7 +527,7 @@ void paintForestDozing(
   double breath = 0,
   ForestMood leftMood = ForestMood.plain,
 }) {
-  final left = _coats[pair.left]!, right = _coats[pair.right]!;
+  final left = _coatOf(pair.left), right = _coatOf(pair.right);
   // a wide face has to stay clear of the other one's eyes
   double wide(ForestAnimal animal, bool special) => switch (animal) {
     ForestAnimal.fox => 0.3,
@@ -607,7 +607,7 @@ void paintForestComforting(
   double radius, {
   ForestMood rightMood = ForestMood.crying,
 }) {
-  final left = _coats[pair.left]!, right = _coats[pair.right]!;
+  final left = _coatOf(pair.left), right = _coatOf(pair.right);
   final gap = 2.2 + (left.sideFace ? 0.5 : 0) + (right.goesBehind ? 0.2 : 0);
   // just under the near cheek
   final to = Offset(gap - (left.sideFace ? 1.2 : 0.88), -1.06);
@@ -685,7 +685,7 @@ void paintForestSharing(
   ForestMood leftMood = ForestMood.happy,
   ForestMood rightMood = ForestMood.happy,
 }) {
-  final left = _coats[pair.left]!, right = _coats[pair.right]!;
+  final left = _coatOf(pair.left), right = _coatOf(pair.right);
   final gap = 2.76 + _room(pair) * 0.5;
   final at = Offset(push * 0.2, -0.46);
   final l = at + const Offset(-0.42, -0.02), r = at + const Offset(0.42, -0.02);
@@ -784,7 +784,7 @@ void paintForestBlanket(
   ForestMood? rightMood,
   Color color = const Color(0xFF5B7FB8),
 }) {
-  final left = _coats[pair.left]!, right = _coats[pair.right]!;
+  final left = _coatOf(pair.left), right = _coatOf(pair.right);
   const gap = 1.96;
   final cosyLeft = pull <= 0.2, cosyRight = pull >= -0.2;
   // the edges on the ground, and where each has hold of the top

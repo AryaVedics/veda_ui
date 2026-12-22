@@ -52,7 +52,7 @@ double _room(ForestPair pair) {
   double beak(ForestAnimal animal) => switch (animal) {
     ForestAnimal.stork => 0.95,
     ForestAnimal.crane => 0.85,
-    _ => _coats[animal]!.sideFace ? 0.5 : 0,
+    _ => _coatOf(animal).sideFace ? 0.5 : 0,
   };
   return beak(pair.left) + beak(pair.right);
 }
@@ -67,7 +67,7 @@ void paintForestHandInHand(
   final gap = 1.96 + _room(pair) * 0.6;
   // a folded wing only opens when it is raised a little
   final open =
-      _coats[pair.left]!.profile != null || _coats[pair.right]!.profile != null;
+      _coatOf(pair.left).profile != null || _coatOf(pair.right).profile != null;
   final hold = open ? -1.0 : -0.62;
   _both(
     canvas,
@@ -202,7 +202,7 @@ void paintForestBackToBack(
   ];
   // the tails lie behind both
   for (final (animal, _, s) in sides) {
-    final coat = _coats[animal]!;
+    final coat = _coatOf(animal);
     canvas.save();
     canvas.translate(s * 0.55, 0);
     _shadow(canvas);
@@ -231,7 +231,7 @@ void paintForestBackToBack(
     canvas.restore();
   }
   for (final (animal, _, s) in sides) {
-    final coat = _coats[animal]!;
+    final coat = _coatOf(animal);
     if (coat.sideFace) {
       canvas.save();
       canvas.translate(s * (coat.profile == null ? 0.95 : 0.8), 0);
@@ -275,7 +275,7 @@ void paintForestBackToBack(
     canvas.restore();
   }
   for (final (animal, special, s) in sides) {
-    if (_coats[animal]!.sideFace) continue;
+    if (_coatOf(animal).sideFace) continue;
     canvas.save();
     canvas.translate(s * 0.9, 0);
     _head(
@@ -298,7 +298,7 @@ void paintForestPiggyback(
   Offset ground,
   double radius,
 ) {
-  final carrier = _coats[pair.left]!, rider = _coats[pair.right]!;
+  final carrier = _coatOf(pair.left), rider = _coatOf(pair.right);
   const walk = ForestPose(
     handL: Offset(-0.7, -0.72),
     footL: Offset(-0.32, -0.18),
@@ -390,7 +390,7 @@ void paintForestBrushing(
   double radius, {
   bool special = false,
 }) {
-  final coat = _coats[animal]!;
+  final coat = _coatOf(animal);
   final head = _headAt(coat, const ForestPose(face: 1));
   // along the beak or the snout from the side
   final mouth = coat.sideFace
@@ -455,7 +455,7 @@ void paintForestBrushing(
 
 /// Where a side-on friend, or a paw at the front, holds a thing out.
 Offset _heldOut(ForestAnimal animal, ForestPose pose) =>
-    _coats[animal]!.sideFace ? forestHeldAt(animal, pose) : pose.handR;
+    _coatOf(animal).sideFace ? forestHeldAt(animal, pose) : pose.handR;
 
 /// Holding out a flower.
 void paintForestGiving(
@@ -476,10 +476,10 @@ void paintForestGiving(
     c,
     _heldOut(animal, ForestPose.give) +
         // clear of a beak
-        (_coats[animal]!.sideFace
+        (_coatOf(animal).sideFace
             ? const Offset(0.16, 0.24)
             : const Offset(0.02, 0)),
-    _coats[animal]!.sideFace ? 0.8 : 1,
+    _coatOf(animal).sideFace ? 0.8 : 1,
     color: color,
   ),
 );
@@ -513,7 +513,7 @@ void paintForestStirring(
   double radius, {
   bool special = false,
 }) {
-  final side = _coats[animal]!.sideFace;
+  final side = _coatOf(animal).sideFace;
   final at = _heldOut(animal, ForestPose.stir);
   paintForestFriend(
     canvas,
@@ -539,7 +539,7 @@ void paintForestWashing(
   double radius, {
   bool special = false,
 }) {
-  final coat = _coats[animal]!, side = coat.sideFace;
+  final coat = _coatOf(animal), side = coat.sideFace;
   final pose = side
       ? const ForestPose(face: 1, calm: true, handL: Offset(0.42, -1.2))
       : ForestPose.wash;

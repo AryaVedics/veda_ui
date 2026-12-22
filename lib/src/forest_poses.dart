@@ -103,7 +103,11 @@ ForestPose _fitted(_Coat coat, ForestPose pose) {
         drop: 0.2,
       ),
       ForestFloor.cat => sideways(back: rest, tilt: 0.34, drop: 0.1),
-      ForestFloor.cow => sideways(back: const Offset(-1.0, -1.25), tilt: -0.24),
+      ForestFloor.cow => sideways(
+        back: const Offset(-1.0, -1.25),
+        tilt: -0.24,
+        calm: pose.calm,
+      ),
       ForestFloor.laughing => sideways(
         back: const Offset(-0.95, -0.95),
         sitting: true,
@@ -148,11 +152,11 @@ ForestPose _fitted(_Coat coat, ForestPose pose) {
       handL: const Offset(-0.26, -0.6),
       handR: const Offset(0.26, -0.6),
     ),
-    ForestFloor.cow => const ForestPose(
-      calm: true,
+    ForestFloor.cow => ForestPose(
+      calm: pose.calm,
       headDrop: -0.06,
-      handL: Offset(-1.08, -1.12),
-      handR: Offset(1.08, -1.12),
+      handL: const Offset(-1.08, -1.12),
+      handR: const Offset(1.08, -1.12),
     ),
     ForestFloor.laughing => const ForestPose(
       sitting: true,
@@ -316,7 +320,10 @@ void _bentLeg(
   final path = Path()
     ..moveTo(hip.dx, hip.dy)
     ..quadraticBezierTo(knee.dx, knee.dy, ankle.dx, ankle.dy);
-  if (coat.feet == _Feet.claws) {
+  if (coat.shines) {
+    _shank(canvas, path, 0.12);
+    _thigh(canvas, hip, foot);
+  } else if (coat.feet == _Feet.claws) {
     canvas.drawPath(path, _stroke(coat.pad, 0.12));
   } else {
     canvas.drawPath(path, _stroke(coat.edge, coat.leg + 0.05));
@@ -524,13 +531,14 @@ void _lyingTorso(
   Offset middle,
   double tilt, {
   bool bellyUp = false,
+  bool onBack = true,
 }) {
   canvas.save();
   canvas.translate(middle.dx, middle.dy);
   canvas.rotate((bellyUp ? -math.pi : math.pi) / 2 + tilt);
   canvas.scale(0.84, bellyUp ? 1.24 : -1.24);
   canvas.translate(0, -ForestPose.stand.torsoY);
-  _sideTorso(canvas, coat, ForestPose.stand, onBack: !bellyUp);
+  _sideTorso(canvas, coat, ForestPose.stand, onBack: onBack && !bellyUp);
   canvas.restore();
 }
 
@@ -624,7 +632,7 @@ void _onFloor(
       face = const Offset(-0.36, -0.76);
     case ForestFloor.cat || ForestFloor.cow:
       final cat = pose.floor == ForestFloor.cat;
-      _allFours(canvas, coat, cat: cat);
+      _allFours(canvas, coat, cat: cat, gait: pose.gait);
       face = Offset(-0.74, cat ? -0.96 : -1.3);
       tilt = cat ? -0.14 : 0.1;
     case ForestFloor.laughing || ForestFloor.stargazing:
@@ -717,8 +725,8 @@ void _onFloor(
     canvas,
     animal,
     ForestPose(
-      headTilt: tilt * way,
-      headDrop: -ForestPose.stand.headY + coat.lift,
+      headTilt: tilt * way + pose.headTilt,
+      headDrop: -ForestPose.stand.headY + coat.lift + pose.headDrop,
       calm: pose.calm,
       mood: pose.mood,
     ),
@@ -728,25 +736,45 @@ void _onFloor(
 }
 
 /// On hands and knees: the back rounds up like a cat's, or dips like a cow's.
-void _allFours(Canvas canvas, _Coat coat, {required bool cat}) {
-  void leg(double x) {
+void _allFours(Canvas canvas, _Coat coat, {required bool cat, double? gait}) {
+  // opposite corners move together; each foot slides back on the ground, then
+  // lifts and reaches forward again
+  void leg(double x, double phase) {
+    final hip = Offset(x, -0.6);
+    var up = 0.0;
+    if (gait != null) {
+      final p = (gait + phase) % 1;
+      if (p < 0.5) {
+        x += -0.16 + 0.64 * p;
+      } else {
+        final u = p * 2 - 1;
+        x += 0.16 - 0.32 * u * u * (3 - 2 * u);
+        up = 0.13 * math.sin(math.pi * u);
+      }
+    }
     canvas.drawLine(
-      Offset(x, -0.6),
-      Offset(x, -0.2),
+      hip,
+      Offset(x, -0.2 - up),
       _stroke(coat.edge, coat.leg * 0.86 + 0.05),
     );
     canvas.drawLine(
-      Offset(x, -0.6),
-      Offset(x, -0.2),
+      hip,
+      Offset(x, -0.2 - up),
       _stroke(coat.limb, coat.leg * 0.86),
     );
     if (coat.socks) {
-      canvas.drawCircle(Offset(x, -0.2), coat.leg * 0.43, _fill(coat.paw));
+      canvas.drawCircle(Offset(x, -0.2 - up), coat.leg * 0.43, _fill(coat.paw));
     }
-    if (coat.hoofed) return _hoof(canvas, coat, Offset(x, -0.1));
-    _oval(canvas, Offset(x - 0.04, -0.1), coat.leg + 0.09, 0.29, coat.edge);
-    _oval(canvas, Offset(x - 0.04, -0.1), coat.leg + 0.04, 0.24, coat.paw);
-    if (coat.nails) _nails(canvas, Offset(x - 0.06, -0.05));
+    if (coat.hoofed) return _hoof(canvas, coat, Offset(x, -0.1 - up));
+    _oval(
+      canvas,
+      Offset(x - 0.04, -0.1 - up),
+      coat.leg + 0.09,
+      0.29,
+      coat.edge,
+    );
+    _oval(canvas, Offset(x - 0.04, -0.1 - up), coat.leg + 0.04, 0.24, coat.paw);
+    if (coat.nails) _nails(canvas, Offset(x - 0.06, -0.05 - up));
   }
 
   final spine = Path()
@@ -771,8 +799,8 @@ void _allFours(Canvas canvas, _Coat coat, {required bool cat}) {
             ..moveTo(0.92, -0.86)
             ..cubicTo(1.3, -0.84, 1.4, -1.1, 1.26, -1.42)),
   );
-  leg(-0.24);
-  leg(0.86);
+  leg(-0.24, 0);
+  leg(0.86, 0.5);
   if (coat.back == _Back.humps) {
     for (final t in [0.42, 0.74]) {
       _oval(canvas, back(t, thick * 0.52), 0.52, 0.5, coat.edge);
@@ -848,13 +876,13 @@ void _allFours(Canvas canvas, _Coat coat, {required bool cat}) {
   if (coat.back == _Back.shoulder) {
     _oval(canvas, back(0.16, thick * 0.24), 0.84, 0.72, coat.limb);
   }
-  leg(-0.46);
-  leg(0.64);
+  leg(-0.46, 0.5);
+  leg(0.64, 0);
 }
 
 /// Where a held thing goes, in head units, between the paws or on the wing.
 Offset forestHeldAt(ForestAnimal animal, ForestPose pose) {
-  final coat = _coats[animal]!, side = coat.profile;
+  final coat = _coatOf(animal), side = coat.profile;
   if (side != null) {
     return Offset(0.66, -0.96 + (pose.sitting ? side.drop : 0));
   }
@@ -948,7 +976,7 @@ void paintForestPeek(
   bool special = false,
   bool happy = false,
 }) {
-  final coat = _coats[animal]!;
+  final coat = _coatOf(animal);
   paintForestFriend(
     canvas,
     animal,

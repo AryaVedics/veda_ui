@@ -10,6 +10,8 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 
+part 'forest_heads_back.dart';
+
 enum ForestAnimal {
   tiger,
   elephant,
@@ -93,10 +95,26 @@ enum AnimalMouth { smile, open, frown, laugh }
 
 // set only while a head is being painted, for the shared mouth below
 AnimalMouth _mouth = AnimalMouth.smile;
+bool _young = false;
+ForestParent? _parent;
+bool get _mum => _parent == ForestParent.mum;
+bool get _dad => _parent == ForestParent.dad;
+
+/// How a mother and a father of the same kind are told apart: by the mane, the
+/// train, the tusks and so on that the animals really have, where they do.
+enum ForestParent { mum, dad }
+
+/// A foal's or a pup's face is still short: how high it is next to a grown one.
+double youngFaceHeight(ForestAnimal animal) => switch (animal) {
+  ForestAnimal.horse || ForestAnimal.onager || ForestAnimal.wolf => 0.8,
+  ForestAnimal.camel || ForestAnimal.llama => 0.86,
+  _ => 1.0,
+};
 
 /// [holding] false leaves out what a full body (forest_bodies.dart) carries
 /// instead: Mei's bamboo, Jarrah's leaf, Tulpar's wings, Bayar's humps,
 /// Thalassa's fins, Nazm's fan, and the edge of Vesna's and Danphe's backs.
+/// [young] is the face as a baby: bigger eyes, and no mane, horns or beard yet.
 void paintAnimalHead(
   Canvas canvas,
   ForestAnimal animal,
@@ -105,11 +123,20 @@ void paintAnimalHead(
   bool special = false,
   bool holding = true,
   AnimalMouth mouth = AnimalMouth.smile,
+  bool young = false,
+  ForestParent? parent,
 }) {
   _mouth = mouth;
+  _young = young;
+  _parent = parent;
   canvas.save();
   canvas.translate(centre.dx, centre.dy);
   canvas.scale(radius);
+  if (young) {
+    final short = youngFaceHeight(animal);
+    canvas.translate(0, 0.9 * (1 - short));
+    canvas.scale(1, short);
+  }
   switch (animal) {
     case ForestAnimal.tiger:
       _tiger(canvas);
@@ -172,8 +199,11 @@ void paintAnimalHead(
     case ForestAnimal.wolf:
       _wolf(canvas);
   }
+  if (_young) _babyHair(canvas, animal);
   canvas.restore();
   _mouth = AnimalMouth.smile;
+  _young = false;
+  _parent = null;
 }
 
 Paint _fill(Color c) => Paint()..color = c;
@@ -208,6 +238,10 @@ void _eyes(
 }) {
   for (final s in [-1.0, 1.0]) {
     final x = s * gap / 2;
+    if (_young) {
+      _bigEye(canvas, Offset(x, y), r);
+      continue;
+    }
     _disc(canvas, Offset(x, y), r, _ink);
     _disc(canvas, Offset(x - r * 0.3, y - r * 0.35), r * 0.35, Colors.white);
   }
@@ -296,6 +330,18 @@ void _tiger(Canvas canvas) {
     _disc(canvas, Offset(s * 0.62, -0.62), 0.26, orange);
     _disc(canvas, Offset(s * 0.62, -0.6), 0.14, const Color(0xFFFFD2B0));
   }
+  if (_dad) {
+    // the ruff of a grown male, in points down each cheek
+    for (final s in [-1.0, 1.0]) {
+      for (final (x, y, tilt, c) in const [
+        (0.8, 0.12, 0.5, orange),
+        (0.72, 0.4, 0.8, cream),
+        (0.54, 0.62, 1.1, cream),
+      ]) {
+        _oval(canvas, Offset(s * x, y), 0.56, 0.3, c, tilt: s * tilt);
+      }
+    }
+  }
   _oval(canvas, Offset.zero, 1.7, 1.5, orange);
   // forehead and cheek stripes
   final stripe = Paint()
@@ -325,6 +371,24 @@ void _elephant(Canvas canvas) {
     _disc(canvas, Offset(s * 0.82, -0.02), 0.34, inner);
   }
   _oval(canvas, Offset.zero, 1.4, 1.5, grey);
+  if (_dad) {
+    for (final s in [-1.0, 1.0]) {
+      final tusk = Path()
+        ..moveTo(s * 0.18, 0.36)
+        ..quadraticBezierTo(s * 0.24, 0.74, s * 0.52, 0.8)
+        ..quadraticBezierTo(s * 0.42, 0.58, s * 0.38, 0.32)
+        ..close();
+      canvas.drawPath(
+        tusk,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.05
+          ..strokeJoin = StrokeJoin.round
+          ..color = const Color(0xFFC9BB9A),
+      );
+      canvas.drawPath(tusk, _fill(const Color(0xFFFFF8E6)));
+    }
+  }
   // trunk
   canvas.drawPath(
     Path()
@@ -352,9 +416,52 @@ void _elephant(Canvas canvas) {
 
 /// A big, sparkly eye: dark, with two highlights.
 void _bigEye(Canvas canvas, Offset at, double r) {
+  if (_young) r = r < 0.1 ? r * 1.6 : r * 1.25;
   _disc(canvas, at, r, _ink);
   _disc(canvas, at + Offset(-r * 0.3, -r * 0.35), r * 0.42, Colors.white);
   _disc(canvas, at + Offset(r * 0.35, r * 0.3), r * 0.2, Colors.white);
+}
+
+/// The wisp of hair a little one starts out with, where the head is still bare.
+void _babyHair(Canvas canvas, ForestAnimal animal) {
+  final (Color c, double top) = switch (animal) {
+    ForestAnimal.tiger => (const Color(0xFFD98835), -0.74),
+    ForestAnimal.elephant => (const Color(0xFF7B8896), -0.74),
+    ForestAnimal.panda => (const Color(0xFF4A4A51), -0.74),
+    ForestAnimal.lion => (const Color(0xFFB7692E), -0.74),
+    ForestAnimal.bear => (const Color(0xFF7D5336), -0.76),
+    ForestAnimal.hippo => (const Color(0xFF7C86AA), -0.78),
+    ForestAnimal.redPanda => (const Color(0xFF8E3A20), -0.77),
+    ForestAnimal.polarBear => (const Color(0xFFBFCDDF), -0.77),
+    ForestAnimal.koala => (const Color(0xFF80858D), -0.72),
+    ForestAnimal.gorilla => (const Color(0xFF5E5E6B), -1.02),
+    ForestAnimal.jaguar => (const Color(0xFFC9923A), -0.77),
+    ForestAnimal.fox => (const Color(0xFFCC6F28), -0.84),
+    ForestAnimal.wolf => (const Color(0xFF454C52), -0.92),
+    ForestAnimal.penguin => (const Color(0xFF2B2E3A), -0.82),
+    ForestAnimal.owl => (const Color(0xFF8E7196), -0.98),
+    ForestAnimal.falcon => (const Color(0xFFB9BFC9), -0.86),
+    ForestAnimal.kiwi => (const Color(0xFF6C5032), -0.86),
+    _ => (const Color(0x00000000), 0.0),
+  };
+  if (top == 0) return;
+  final hair = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = 0.055
+    ..color = c;
+  for (final (dx, dy, bend) in const [
+    (-0.17, -0.14, -0.02),
+    (0.03, -0.25, -0.12),
+    (0.2, -0.13, 0.05),
+  ]) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(dx * 0.3, top + 0.05)
+        ..quadraticBezierTo(bend, top + dy * 0.7, dx, top + dy),
+      hair,
+    );
+  }
 }
 
 const _blush = Color(0x66FF8F8F);
@@ -447,7 +554,8 @@ void _pandaWithBamboo(Canvas canvas, {bool holding = true}) {
 void _peacock(Canvas canvas, {bool holding = true}) {
   const teal = Color(0xFF1F7A6B);
   const rim = Color(0xFF3FB59A);
-  const blue = Color(0xFF2F80C8);
+  // a peahen is brown and cream, with only the neck in green
+  final blue = Color(_mum ? 0xFFA9825C : 0xFF2F80C8);
   if (holding) {
     // the fan: nine feathers with a gold, blue and dark eye at each tip
     for (var i = 0; i < 9; i++) {
@@ -472,20 +580,29 @@ void _peacock(Canvas canvas, {bool holding = true}) {
       _disc(canvas, eye, 0.032, const Color(0xFF14283A));
     }
   }
-  _oval(canvas, const Offset(0, 0.8), 0.72, 0.9, const Color(0xFF2873B3));
+  _oval(
+    canvas,
+    const Offset(0, 0.8),
+    0.72,
+    0.9,
+    Color(_mum ? 0xFF4FA08A : 0xFF2873B3),
+  );
   // crest: three fine stems, each with a small round tip
   final stem = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 0.03
     ..strokeCap = StrokeCap.round
-    ..color = const Color(0xFF14506A);
+    ..color = Color(_mum ? 0xFF6B4A30 : 0xFF14506A);
   for (final deg in [-112.0, -90.0, -68.0]) {
     final a = deg * math.pi / 180;
     final tip = Offset(math.cos(a), math.sin(a)) * 0.6 + const Offset(0, -0.2);
     canvas.drawLine(const Offset(0, -0.2), tip, stem);
-    _disc(canvas, tip, 0.075, const Color(0xFF9BE8F7));
+    _disc(canvas, tip, 0.075, Color(_mum ? 0xFF6FC2A6 : 0xFF9BE8F7));
   }
   _oval(canvas, const Offset(0, 0.18), 1.0, 1.04, blue);
+  if (_mum) {
+    _oval(canvas, const Offset(0, 0.4), 0.72, 0.52, const Color(0xFFF3E6CF));
+  }
   for (final sd in [-1.0, 1.0]) {
     _oval(
       canvas,
@@ -495,7 +612,7 @@ void _peacock(Canvas canvas, {bool holding = true}) {
       const Color(0xFFF8F4EA),
       tilt: sd * -0.25,
     );
-    _bigEye(canvas, Offset(sd * 0.26, 0.07), 0.08);
+    _bigEye(canvas, Offset(sd * 0.26, 0.07), _young ? 0.066 : 0.08);
     _oval(canvas, Offset(sd * 0.4, 0.34), 0.18, 0.11, _blush);
   }
   canvas.drawPath(
@@ -730,6 +847,7 @@ void _llama(Canvas canvas) {
       _fill(const Color(0xFFF0C4C0)),
     );
     canvas.restore();
+    if (_dad) continue;
     final tassel = Offset(sd * 0.74, -0.38);
     _disc(canvas, tassel, 0.075, const Color(0xFFE5586B));
     _disc(
@@ -744,6 +862,17 @@ void _llama(Canvas canvas) {
       0.055,
       const Color(0xFF3FA79B),
     );
+  }
+  if (_dad) {
+    // a great mop of it on a father
+    for (final (x, y) in const [
+      (-0.3, -0.78),
+      (0.3, -0.78),
+      (-0.13, -0.96),
+      (0.14, -0.94),
+    ]) {
+      _disc(canvas, Offset(x, y), 0.2, const Color(0xFFD8C09A));
+    }
   }
   // the woolly topknot
   for (final dx in [-0.16, 0.0, 0.16]) {
@@ -769,8 +898,8 @@ void _crane(Canvas canvas) {
 }
 
 void _craneDrawing(Canvas canvas) {
-  const white = Color(0xFFFBFBF8);
-  const black = Color(0xFF2E2D33);
+  final white = Color(_young ? 0xFFE3B277 : 0xFFFBFBF8);
+  final black = Color(_young ? 0xFFC48F55 : 0xFF2E2D33);
   const beak = Color(0xFFE6CF8E);
   // the long white neck, rising in a gentle curve from below
   final neck = Path()
@@ -798,24 +927,31 @@ void _craneDrawing(Canvas canvas) {
   // black throat and cheek
   _oval(canvas, const Offset(0.0, -0.1), 0.62, 0.34, black, tilt: -0.15);
   // the red crown
-  _oval(canvas, const Offset(-0.18, -0.7), 0.4, 0.2, const Color(0xFFD83A3A));
+  _oval(
+    canvas,
+    const Offset(-0.18, -0.7),
+    0.4,
+    0.2,
+    Color(_young ? 0xFFC48F55 : 0xFFD83A3A),
+  );
   // a long, straight, pale beak
   canvas.drawPath(
     Path()
       ..moveTo(0.22, -0.46)
-      ..lineTo(1.2, -0.3)
+      ..lineTo(_young ? 0.74 : 1.2, -0.3)
       ..lineTo(0.24, -0.16)
       ..close(),
     _fill(beak),
   );
   canvas.drawLine(
     const Offset(0.26, -0.31),
-    const Offset(1.08, -0.3),
+    Offset(_young ? 0.64 : 1.08, -0.3),
     Paint()
       ..strokeWidth = 0.025
       ..color = const Color(0xFFB59F62),
   );
   // the eye, bright against the white
+  if (_young) return _bigEye(canvas, const Offset(0.02, -0.4), 0.075);
   _disc(canvas, const Offset(0.02, -0.4), 0.075, _ink);
   _disc(canvas, const Offset(0.0, -0.43), 0.028, Colors.white);
 }
@@ -866,6 +1002,19 @@ void _lion(Canvas canvas) {
   const maneLight = Color(0xFFD08A45);
   const face = Color(0xFFF2C06B);
   const cream = Color(0xFFFFF0CF);
+  if (_young || _mum) {
+    // no mane yet, or never one, only round ears and a round face
+    for (final s in [-1.0, 1.0]) {
+      _disc(canvas, Offset(s * 0.64, -0.58), 0.28, face);
+      _disc(canvas, Offset(s * 0.64, -0.56), 0.15, const Color(0xFFFFD2B0));
+    }
+    _oval(canvas, Offset.zero, 1.66, 1.52, face);
+    _oval(canvas, const Offset(0, 0.32), 0.86, 0.6, cream);
+    _eyes(canvas, gap: 0.5, y: -0.1);
+    _nose(canvas, const Offset(0, 0.18), const Color(0xFF8A4B33));
+    _smile(canvas, 0.35);
+    return _cheeks(canvas, x: 0.56, y: 0.18);
+  }
   for (var i = 0; i < 14; i++) {
     final a = i * 2 * math.pi / 14;
     _disc(
@@ -901,6 +1050,7 @@ void _bear(Canvas canvas) {
   _nose(canvas, const Offset(0, 0.2), _ink, w: 0.2);
   _smile(canvas, 0.36);
   _cheeks(canvas, x: 0.62, y: 0.2);
+  if (_dad) return;
   // a little jasmine flower tucked by her ear (bela is a kind of jasmine)
   const flower = Offset(0.5, -0.5);
   for (var i = 0; i < 5; i++) {
@@ -969,7 +1119,7 @@ void _orangutan(Canvas canvas) {
     );
   }
   // soft cheek pads, as an orangutan has
-  for (final sd in [-1.0, 1.0]) {
+  for (final sd in _mum ? const <double>[] : const [-1.0, 1.0]) {
     _oval(canvas, Offset(sd * 0.6, 0.12), 0.46, 0.66, pad);
   }
   // the pale face
@@ -998,8 +1148,8 @@ void _orangutan(Canvas canvas) {
 
 void _horse(Canvas canvas, {bool holding = true}) {
   const coat = Color(0xFFE2B462);
-  const mane = Color(0xFFFFF0D2);
-  const maneShade = Color(0xFFF0D8A6);
+  final mane = Color(_dad ? 0xFFA5683A : 0xFFFFF0D2);
+  final maneShade = Color(_dad ? 0xFF8A5230 : 0xFFF0D8A6);
   const muzzle = Color(0xFFF2D5A8);
   const pink = Color(0xFFF0B9A8);
   if (holding) {
@@ -1232,15 +1382,33 @@ void _jaguar(Canvas canvas) {
 void _bison(Canvas canvas) {
   // an American bison: a great shaggy head and shoulders, short horns curving
   // up, a beard and a gentle face
-  const mane = Color(0xFF5B3E2A);
-  const maneDark = Color(0xFF3F2B1E);
-  const maneLight = Color(0xFF7A5539);
-  const face = Color(0xFF8A6A4A);
-  const muzzle = Color(0xFFB08C66);
+  final mane = Color(
+    _young
+        ? 0xFFC98A52
+        : _mum
+        ? 0xFF8A5F3C
+        : 0xFF5B3E2A,
+  );
+  final maneDark = Color(
+    _young
+        ? 0xFFB27541
+        : _mum
+        ? 0xFF6E4A2E
+        : 0xFF3F2B1E,
+  );
+  final maneLight = Color(
+    _young
+        ? 0xFFDBA268
+        : _mum
+        ? 0xFFA97B52
+        : 0xFF7A5539,
+  );
+  final face = Color(_young ? 0xFFE0B07A : 0xFF8A6A4A);
+  final muzzle = Color(_young ? 0xFFF0CFA2 : 0xFFB08C66);
   const horn = Color(0xFFEADBB5);
   const hornTip = Color(0xFF4A3A2A);
   // short horns curving up from the sides of the head
-  for (final sd in [-1.0, 1.0]) {
+  for (final sd in _young ? const <double>[] : const [-1.0, 1.0]) {
     canvas.drawPath(
       _smoothShape([
         Offset(sd * 0.6, -0.36),
@@ -1289,7 +1457,7 @@ void _bison(Canvas canvas) {
     );
   }
   // the beard under the chin
-  for (final dx in [-0.2, 0.0, 0.2]) {
+  for (final dx in _young || _mum ? const <double>[] : const [-0.2, 0.0, 0.2]) {
     _oval(canvas, Offset(dx, 0.92), 0.3, 0.46, maneDark, tilt: dx * 0.7);
   }
   // the broad face inside the mane
@@ -1432,6 +1600,11 @@ void _wolf(Canvas canvas) {
   // warm amber eyes, set a little aslant
   for (final sd in [-1.0, 1.0]) {
     final e = Offset(sd * 0.32, -0.22);
+    if (_young) {
+      _disc(canvas, e, 0.17, amber);
+      _bigEye(canvas, e, 0.08);
+      continue;
+    }
     _oval(canvas, e, 0.26, 0.2, amber, tilt: sd * -0.3);
     _disc(canvas, e, 0.075, _ink);
     _disc(canvas, e + const Offset(-0.03, -0.035), 0.026, Colors.white);
@@ -1467,19 +1640,25 @@ void _gorilla(Canvas canvas) {
   // the broad head, with a high domed crown
   _oval(canvas, const Offset(0, -0.04), 1.8, 1.66, fur);
   _oval(canvas, const Offset(0, -0.62), 1.14, 0.84, fur);
-  // the silver of a silverback, across the top
-  _oval(
-    canvas,
-    const Offset(0, -0.74),
-    0.66,
-    0.3,
-    silver.withValues(alpha: 0.6),
-  );
+  // the silver of a silverback, across the top, when he is grown
+  if (!_young && !_mum) {
+    _oval(
+      canvas,
+      const Offset(0, -0.74),
+      0.66,
+      0.3,
+      silver.withValues(alpha: 0.6),
+    );
+  }
   // the lighter, wide face under a heavy brow
   _oval(canvas, const Offset(0, 0.12), 1.2, 1.1, face);
   _oval(canvas, const Offset(0, -0.2), 1.1, 0.3, fur);
   // the eyes: dark, under the brow, so they get a larger highlight
   for (final sd in [-1.0, 1.0]) {
+    if (_young) {
+      _bigEye(canvas, Offset(sd * 0.23, -0.05), 0.09);
+      continue;
+    }
     _disc(canvas, Offset(sd * 0.23, -0.06), 0.09, _ink);
     _disc(canvas, Offset(sd * 0.23 - 0.03, -0.09), 0.04, Colors.white);
   }
@@ -1637,8 +1816,8 @@ void _stork(Canvas canvas, {bool holding = true}) {
   canvas.translate(-0.34, 0.0);
   canvas.scale(0.88);
   const white = Color(0xFFFBFBF8);
-  const red = Color(0xFFE0523A);
-  const redDark = Color(0xFFBF3F2C);
+  final red = Color(_young ? 0xFF5A5560 : 0xFFE0523A);
+  final redDark = Color(_young ? 0xFF3F3B45 : 0xFFBF3F2C);
   const black = Color(0xFF2E2D33);
   // the white neck, rising in a curve
   canvas.drawPath(
@@ -1659,25 +1838,29 @@ void _stork(Canvas canvas, {bool holding = true}) {
   _disc(canvas, const Offset(0.04, -0.32), 0.46, white);
   // the long red beak, straight and a little heavy
   canvas.drawPath(
-    _smoothShape(const [
-      Offset(0.38, -0.48),
-      Offset(1.5, -0.2),
-      Offset(1.46, -0.12),
-      Offset(0.4, -0.12),
+    _smoothShape([
+      const Offset(0.38, -0.48),
+      Offset(_young ? 0.94 : 1.5, -0.2),
+      Offset(_young ? 0.9 : 1.46, -0.12),
+      const Offset(0.4, -0.12),
     ]),
     _fill(red),
   );
   canvas.drawLine(
     const Offset(0.44, -0.3),
-    const Offset(1.4, -0.17),
+    Offset(_young ? 0.84 : 1.4, -0.17),
     Paint()
       ..strokeWidth = 0.03
       ..strokeCap = StrokeCap.round
       ..color = redDark,
   );
   // the eye, bright against the white, with its blush
-  _disc(canvas, const Offset(0.2, -0.4), 0.08, _ink);
-  _disc(canvas, const Offset(0.18, -0.43), 0.03, Colors.white);
+  if (_young) {
+    _bigEye(canvas, const Offset(0.2, -0.4), 0.08);
+  } else {
+    _disc(canvas, const Offset(0.2, -0.4), 0.08, _ink);
+    _disc(canvas, const Offset(0.18, -0.43), 0.03, Colors.white);
+  }
   _oval(canvas, const Offset(0.0, -0.18), 0.22, 0.12, _blush);
   canvas.restore();
 }
@@ -1711,6 +1894,7 @@ void _capybara(Canvas canvas) {
   for (final sd in [-1.0, 1.0]) {
     _oval(canvas, Offset(sd * 0.7, 0.2), 0.2, 0.12, _blush);
   }
+  if (_mum) return;
   // a small orange sitting on his head, as capybaras are said to like
   const fruit = Offset(0.0, -0.84);
   _disc(canvas, fruit, 0.22, const Color(0xFFF2A238));
@@ -1816,7 +2000,7 @@ void _camel(Canvas canvas, {bool holding = true}) {
     ..strokeCap = StrokeCap.round
     ..strokeWidth = 0.028
     ..color = _ink;
-  for (final sd in [-1.0, 1.0]) {
+  for (final sd in _dad ? const <double>[] : const [-1.0, 1.0]) {
     final e = Offset(sd * 0.34, -0.12);
     canvas.drawLine(
       e + Offset(sd * 0.1, -0.09),
@@ -1852,7 +2036,8 @@ void _camel(Canvas canvas, {bool holding = true}) {
   );
   _smile(canvas, 0.84, w: 0.13);
   // the beard
-  for (final dx in [-0.26, -0.1, 0.1, 0.26]) {
+  for (final dx
+      in _young || _mum ? const <double>[] : const [-0.26, -0.1, 0.1, 0.26]) {
     _oval(
       canvas,
       Offset(dx, 1.0 - dx.abs() * 0.2),
@@ -1867,7 +2052,7 @@ void _camel(Canvas canvas, {bool holding = true}) {
 void _penguin(Canvas canvas) {
   const black = Color(0xFF2B2E3A);
   const white = Color(0xFFFAFAF7);
-  const beak = Color(0xFFF2A23C);
+  final beak = Color(_young ? 0xFF4A4F62 : 0xFFF2A23C);
   const patch = Color(0xFFF7CC5E);
   // the round dark head
   _oval(canvas, const Offset(0, -0.02), 1.72, 1.64, black);
@@ -1876,7 +2061,7 @@ void _penguin(Canvas canvas) {
   _disc(canvas, const Offset(0.3, -0.02), 0.46, white);
   _oval(canvas, const Offset(0, 0.3), 0.92, 0.8, white);
   // the warm patches at the sides of the head
-  for (final sd in [-1.0, 1.0]) {
+  for (final sd in _young ? const <double>[] : const [-1.0, 1.0]) {
     _oval(canvas, Offset(sd * 0.78, 0.04), 0.2, 0.34, patch, tilt: sd * 0.2);
   }
   _eyes(canvas, gap: 0.5, y: -0.1, r: 0.088);
@@ -1898,8 +2083,20 @@ void _penguin(Canvas canvas) {
 }
 
 void _falcon(Canvas canvas) {
-  const slate = Color(0xFF627086);
-  const slateDark = Color(0xFF465266);
+  final slate = Color(
+    _young
+        ? 0xFFF3F1EC
+        : _mum
+        ? 0xFF9A7B5E
+        : 0xFF627086,
+  );
+  final slateDark = Color(
+    _young
+        ? 0xFFDCDDE0
+        : _mum
+        ? 0xFF775A42
+        : 0xFF465266,
+  );
   const cream = Color(0xFFF5ECDD);
   const cere = Color(0xFFF1CA4F);
   const beak = Color(0xFF8E98A8);
@@ -1927,7 +2124,7 @@ void _falcon(Canvas canvas) {
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeWidth = 0.1
-    ..color = const Color(0xFF2B2F3B);
+    ..color = Color(_young ? 0xFFB9BFC9 : 0xFF2B2F3B);
   for (final sd in [-1.0, 1.0]) {
     canvas.drawPath(
       Path()
@@ -1978,16 +2175,24 @@ void _monal(Canvas canvas, {bool holding = true}) {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.68
       ..strokeCap = StrokeCap.round
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFFC92F2F), Color(0xFFEE7A2B), Color(0xFFF4C542)],
-        stops: [0.25, 0.62, 1],
+        colors: _mum
+            ? const [Color(0xFFF6EDDC), Color(0xFFD9BE98), Color(0xFFA98459)]
+            : const [Color(0xFFC92F2F), Color(0xFFEE7A2B), Color(0xFFF4C542)],
+        stops: const [0.25, 0.62, 1],
       ).createShader(const Rect.fromLTRB(-0.5, -0.3, 0.5, 0.74)),
   );
   // the pale collar over the foot of the neck, and the violet back rising
   // behind it, so the neck grows out of the bird
-  _oval(canvas, const Offset(0.02, 0.6), 1.04, 0.32, const Color(0xFF9CC9B8));
+  _oval(
+    canvas,
+    const Offset(0.02, 0.6),
+    1.04,
+    0.32,
+    Color(_mum ? 0xFFC7A67C : 0xFF9CC9B8),
+  );
   if (holding) {
     _oval(canvas, const Offset(-0.04, 1.0), 1.56, 0.7, violet);
     _oval(canvas, const Offset(-0.4, 0.96), 0.56, 0.28, blue, tilt: 0.3);
@@ -1997,8 +2202,8 @@ void _monal(Canvas canvas, {bool holding = true}) {
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeWidth = 0.035
-    ..color = const Color(0xFF1F8C64);
-  for (final c in const [
+    ..color = Color(_mum ? 0xFF7A5738 : 0xFF1F8C64);
+  for (final c in [
     (Offset(0.1, -0.84), Offset(0.14, -1.14), Offset(-0.02, -1.3)),
     (Offset(-0.02, -0.84), Offset(-0.04, -1.1), Offset(-0.24, -1.22)),
     (Offset(-0.12, -0.8), Offset(-0.2, -1.0), Offset(-0.44, -1.06)),
@@ -2015,7 +2220,7 @@ void _monal(Canvas canvas, {bool holding = true}) {
       c.$3,
       0.2,
       0.11,
-      const Color(0xFF39C486),
+      Color(_mum ? 0xFF94704A : 0xFF39C486),
       tilt: (c.$3 - c.$2).direction,
     );
   }
@@ -2025,17 +2230,33 @@ void _monal(Canvas canvas, {bool holding = true}) {
     0.52,
     Paint()
       ..shader =
-          const RadialGradient(
-            center: Alignment(-0.25, -0.5),
+          RadialGradient(
+            center: const Alignment(-0.25, -0.5),
             radius: 1,
-            colors: [Color(0xFF6FE7A0), Color(0xFF1F9C6E), Color(0xFF137066)],
-            stops: [0, 0.55, 1],
+            colors: _mum
+                ? const [
+                    Color(0xFFC79D70),
+                    Color(0xFF9C7449),
+                    Color(0xFF7A5738),
+                  ]
+                : const [
+                    Color(0xFF6FE7A0),
+                    Color(0xFF1F9C6E),
+                    Color(0xFF137066),
+                  ],
+            stops: const [0, 0.55, 1],
           ).createShader(
             Rect.fromCircle(center: const Offset(0.02, -0.38), radius: 0.52),
           ),
   );
   // a touch of teal where the head meets the neck
-  _oval(canvas, const Offset(-0.06, -0.02), 0.54, 0.16, teal);
+  _oval(
+    canvas,
+    const Offset(-0.06, -0.02),
+    0.54,
+    0.16,
+    _mum ? const Color(0xFFF6EDDC) : teal,
+  );
   // the short, curved bill
   canvas.drawPath(
     _smoothShape(const [
