@@ -87,8 +87,9 @@ class SignInFailure implements Exception {
 
 /// The platform's sign-in, behind an interface for tests.
 abstract class PatronSignIn {
-  /// The providers this phone offers: Google everywhere; Apple on iPhone,
-  /// where the App Store asks for it whenever Google is offered.
+  /// The providers this phone offers: Google on Android, and on iPhone when the
+  /// build is set up for it; Apple on iPhone, where the App Store asks for it
+  /// whenever Google is offered.
   List<PatronProvider> get providers;
 
   /// Signs in and returns the provider's token. Throws [SignInCancelled] if
@@ -100,6 +101,11 @@ abstract class PatronSignIn {
 }
 
 class PlatformPatronSignIn implements PatronSignIn {
+  PlatformPatronSignIn({String googleIosClientId = _googleIosClientId})
+    : _iosClientId = googleIosClientId;
+
+  final String _iosClientId;
+
   bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 
   // Only the ID token is needed; no email or profile scope is asked for.
@@ -108,12 +114,14 @@ class PlatformPatronSignIn implements PatronSignIn {
     serverClientId: _googleServerClientId.isEmpty
         ? null
         : _googleServerClientId,
-    clientId: _ios && _googleIosClientId.isNotEmpty ? _googleIosClientId : null,
+    clientId: _ios && _iosClientId.isNotEmpty ? _iosClientId : null,
   );
 
   @override
   List<PatronProvider> get providers => [
-    PatronProvider.google,
+    // On iPhone, Google needs a client id of its own. A build without one
+    // offers Apple alone, rather than a button that can only fail.
+    if (!_ios || _iosClientId.isNotEmpty) PatronProvider.google,
     if (_ios) PatronProvider.apple,
   ];
 

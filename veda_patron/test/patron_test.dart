@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -204,6 +205,28 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('the sign-ins a phone offers', () {
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('Android: Google', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(PlatformPatronSignIn(googleIosClientId: '').providers, [
+        PatronProvider.google,
+      ]);
+    });
+
+    test('iPhone: Google only when the build has a client id for it', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(PlatformPatronSignIn(googleIosClientId: '').providers, [
+        PatronProvider.apple,
+      ]);
+      expect(PlatformPatronSignIn(googleIosClientId: 'an-id').providers, [
+        PatronProvider.google,
+        PatronProvider.apple,
+      ]);
     });
   });
 
