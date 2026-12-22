@@ -18,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'common.dart';
+import 'json_store.dart';
 
 /// Apps set this as their MaterialApp's scaffoldMessengerKey so a restore can
 /// say it happened wherever the person is.
@@ -95,27 +96,38 @@ class RestoreInbox {
       final json = m['json'] as String;
       // Make sure it is whole before anything is replaced.
       jsonDecode(json);
-      // Keep what is here now, so the restore can be undone.
-      await File('${dir.path}/$_undoName').writeAsString(
-        jsonEncode({
-          'format': _format,
-          'app': target.appKey,
-          'savedAt': clock().toUtc().toIso8601String(),
-          'json': target.exportJson(),
-        }),
-        flush: true,
-      );
+      // Keep what is here now, so the restore can be undone. Data that could
+      // not be read has no copy to keep, and must not stop the restore.
+      String? before;
+      try {
+        before = target.exportJson();
+      } on DataUnreadable {
+        before = null;
+      }
+      if (before != null) {
+        await File('${dir.path}/$_undoName').writeAsString(
+          jsonEncode({
+            'format': _format,
+            'app': target.appKey,
+            'savedAt': clock().toUtc().toIso8601String(),
+            'json': before,
+          }),
+          flush: true,
+        );
+      }
       await target.restoreJson(json);
       await pending.delete();
       final made = DateTime.tryParse('${m['backupMade'] ?? ''}');
       vedaMessengerKey.currentState?.showSnackBar(
         SnackBar(
           content: Text(
-            made == null
-                ? 'Restored from your Véda backup. You can undo it in '
-                      'Profile, Your data.'
-                : 'Restored from your Véda backup of ${shortDate(made.toLocal())}. '
-                      'You can undo it in Profile, Your data.',
+            [
+              made == null
+                  ? 'Restored from your Véda backup.'
+                  : 'Restored from your Véda backup of '
+                        '${shortDate(made.toLocal())}.',
+              if (before != null) 'You can undo it in Profile, Your data.',
+            ].join(' '),
           ),
         ),
       );

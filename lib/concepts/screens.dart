@@ -457,6 +457,7 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
       children: [
         const ScreenHeader(title: 'Today'),
         const SizedBox(height: 14),
+        StoreWarning(store: store, what: 'lists and diary'),
         NoticeCarousel(
           backup: BackupController(
             appKey: app.id,

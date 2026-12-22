@@ -82,6 +82,7 @@ export 'src/shelf_rings.dart';
 export 'src/shelf_tab.dart';
 export 'src/score_glow.dart';
 export 'src/skin_tab.dart';
+export 'src/store_warning.dart';
 export 'src/support.dart';
 export 'src/theme.dart';
 export 'src/veda_link.dart';

@@ -10,6 +10,7 @@ import 'backup.dart';
 import 'common.dart';
 import 'restore_inbox.dart';
 import 'json_store.dart';
+import 'store_warning.dart';
 
 /// Export and delete, for the app's own data file.
 class DataSection extends StatelessWidget {
@@ -97,11 +98,11 @@ class DataSection extends StatelessWidget {
                 icon: PhosphorIconsThin.export,
                 title: 'Export my data',
                 subtitle: 'Everything $appName holds, in a file you can read.',
-                onTap: () => shareJsonFile(
-                  exportFileName,
-                  store.exportJson(),
-                  'My $appName data',
-                ),
+                onTap: () async {
+                  final json = exportOrSay(store.exportJson);
+                  if (json == null) return;
+                  await shareJsonFile(exportFileName, json, 'My $appName data');
+                },
               ),
               ProfileRow(
                 icon: PhosphorIconsThin.trash,

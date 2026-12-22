@@ -74,6 +74,19 @@ class MemoryJsonFile implements JsonFile {
   Future<void> delete() async => text = null;
 }
 
+/// Thrown by exportJson when the saved file could not be read: what is in
+/// memory is then not the person's data, and must not go out as a backup.
+class DataUnreadable implements Exception {
+  const DataUnreadable();
+
+  String get message =>
+      'Your saved data could not be read, so there is nothing to put in the '
+      'file.';
+
+  @override
+  String toString() => message;
+}
+
 /// A store holding one immutable data value [T] that round-trips through JSON.
 abstract class JsonStore<T> extends ChangeNotifier {
   JsonStore(this._file, {DateTime Function()? clock})
@@ -136,7 +149,7 @@ abstract class JsonStore<T> extends ChangeNotifier {
       for (var attempt = 0; attempt < 3; attempt++) {
         try {
           await _file.write(jsonEncode(toJson(_data)));
-          saveFailed = false;
+          _setSaveFailed(false);
           return;
         } catch (e) {
           debugPrint('Saving failed (try ${attempt + 1}): $e');
@@ -146,15 +159,26 @@ abstract class JsonStore<T> extends ChangeNotifier {
           if (gen != _saveGen) return; // a newer save will write instead
         }
       }
-      saveFailed = true;
+      _setSaveFailed(true);
     });
+  }
+
+  /// Tells the listeners too, so the warning on Today shows at once.
+  void _setSaveFailed(bool failed) {
+    if (saveFailed == failed) return;
+    saveFailed = failed;
+    notifyListeners();
   }
 
   /// Set when the last save could not be written even after trying again.
   bool saveFailed = false;
 
-  String exportJson() =>
-      const JsonEncoder.withIndent('  ').convert(toJson(_data));
+  /// Everything held, as readable JSON. Throws [DataUnreadable] when the saved
+  /// file could not be read (see exportOrSay).
+  String exportJson() {
+    if (loadFailed) throw const DataUnreadable();
+    return const JsonEncoder.withIndent('  ').convert(toJson(_data));
+  }
 
   /// Replaces everything with a backup's [json]. A file that could not be read
   /// no longer blocks saving once the person has chosen to restore.

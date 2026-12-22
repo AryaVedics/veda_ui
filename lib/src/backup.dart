@@ -24,6 +24,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'app_colors.dart';
 import 'common.dart';
+import 'store_warning.dart';
 
 const _format = 'veda-backup/1';
 
@@ -264,9 +265,15 @@ class BackupController {
 
   /// Asks for a passphrase twice, seals the data and opens the share sheet.
   Future<bool> backUp(BuildContext context) async {
-    // null: no passphrase (the person chose that); '': cancelled
-    final pass = await _askNewPassphrase(context, appName, strict: strict);
-    if (pass == '' || !context.mounted) return false;
+    final json = exportOrSay(exportJson);
+    if (json == null) return false;
+    // null: cancelled, or the box was closed; '': no passphrase, which only
+    // the "No passphrase" button gives
+    final answer = await _askNewPassphrase(context, appName, strict: strict);
+    if (answer == null || !context.mounted) return false;
+    // a strict app never makes an unsealed file, whatever the box returned
+    if (strict && answer.isEmpty) return false;
+    final pass = answer.isEmpty ? null : answer;
     final messenger = ScaffoldMessenger.of(context);
     showDialog<void>(
       context: context,
@@ -278,10 +285,10 @@ class BackupController {
     String sealed;
     try {
       sealed = pass == null
-          ? plainBackup(appKey, exportJson(), now: clock())
+          ? plainBackup(appKey, json, now: clock())
           : await sealBackup(
               appKey,
-              exportJson(),
+              json,
               pass,
               iterations: iterations,
               now: clock(),
@@ -497,13 +504,13 @@ Future<String?> _askNewPassphrase(
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(d, ''),
+            onPressed: () => Navigator.pop(d),
             child: const Text('Cancel'),
           ),
           if (!strict)
             TextButton(
               key: const Key('backupWithoutPassphrase'),
-              onPressed: () => Navigator.pop(d),
+              onPressed: () => Navigator.pop(d, ''),
               child: const Text('No passphrase'),
             ),
           TextButton(

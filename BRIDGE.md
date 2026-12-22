@@ -56,8 +56,13 @@ identically (its own provider or App Group file, its own switch):
 - **Android:** each app publishes its feed through a read-only content provider
   (`<applicationId>.link`). The provider checks WHO is asking at query time
   (`FamilyKeys.kt`): the caller must be one of the family's packages AND signed
-  with one of OUR pinned certificates (Google Play app signing key, and the
-  upload key). A certificate cannot be faked, so another app using our package
+  with one of OUR pinned certificates (every app's Google Play app signing
+  keys, and the upload key). The list is kept twice, here and in Véda's own
+  `FamilyKeys.kt`; Véda's `family_keys_in_step_test.dart` fails if they differ.
+  Google Play upgraded every app's key on 24 November 2026, so each app has
+  three: current, quantum-ready and previous. A new app, or another key
+  upgrade, means adding all of them to both lists (Play Console, App signing,
+  Copy all certificate fingerprints). A certificate cannot be faked, so another app using our package
   name is refused. This replaces Android's "same signing key" permission, so
   each app keeps its own key: Véda's Play-managed key cannot be exported, and
   forcing all apps onto one key was not possible for the Play-installed Véda.
@@ -176,7 +181,7 @@ Never sent to a server; never published by Cycle or read by it.
 ## Reading is checked too, and each app reads only what it uses (2026-11-12)
 - **Who answers.** Before an app asks another for a feed, a backup, a restore or the Patron flag, `FamilyKeys.checkAuthority`
   finds which app holds that authority: it must be a family package, answering for its own `<package>.link`, signed with one
-  of our two pinned certificates. Anything else gets "denied". Checked on every call, never remembered.
+  of our pinned certificates. Anything else gets "denied". Checked on every call, never remembered.
 - **What it fetches.** `LinkBridge(reads: {...})` limits which feeds an app asks for (Routine skin+sun+lifestyle, Lifestyle
   skin+sun, Cycle skin+lifestyle, Sun skin). Every other app is still listed and can be linked or unlinked; it shows as
   "linked" and is never asked for data.
