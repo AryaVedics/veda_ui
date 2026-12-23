@@ -24,10 +24,19 @@ class DataSection extends StatelessWidget {
     this.alsoDelete,
     this.restoreTarget,
     this.strict = false,
+    this.backup,
+    this.exportSubtitle,
   });
 
   /// For Véda Cycle: backups are always sealed and carry a neutral file name.
   final bool strict;
+
+  /// An app's own way of backing up (Hair's, which can carry photos); the usual
+  /// one if null.
+  final BackupController? backup;
+
+  /// Under "Export my data", when "everything" needs a word more.
+  final String? exportSubtitle;
 
   final String appName;
   final JsonStore store;
@@ -77,13 +86,15 @@ class DataSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backup = BackupController(
-      appKey: backupKey,
-      appName: appName,
-      exportJson: store.exportJson,
-      restoreJson: store.restoreJson,
-      strict: strict,
-    );
+    final backup =
+        this.backup ??
+        BackupController(
+          appKey: backupKey,
+          appName: appName,
+          exportJson: store.exportJson,
+          restoreJson: store.restoreJson,
+          strict: strict,
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -97,7 +108,9 @@ class DataSection extends StatelessWidget {
               ProfileRow(
                 icon: PhosphorIconsThin.export,
                 title: 'Export my data',
-                subtitle: 'Everything $appName holds, in a file you can read.',
+                subtitle:
+                    exportSubtitle ??
+                    'Everything $appName holds, in a file you can read.',
                 onTap: () async {
                   final json = exportOrSay(store.exportJson);
                   if (json == null) return;

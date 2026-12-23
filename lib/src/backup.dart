@@ -12,6 +12,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -31,12 +32,15 @@ const _format = 'veda-backup/1';
 /// A backup made without a passphrase: the same data, in the clear, marked so
 /// it is never mistaken for a sealed one. Optional, and the person is told so.
 const _plainFormat = 'veda-backup-plain/1';
-const kBackupIterations = 150000;
+
+/// How many times a passphrase is stretched. Each file says its own number, so
+/// backups made with fewer still open.
+const kBackupIterations = 600000;
 
 /// The most key rounds a backup file may ask for. The number is read from the
 /// file, so without a bound a damaged or edited one could ask for billions and
-/// leave the restore working for hours. Ten times what the apps use.
-const kMaxBackupIterations = 10 * kBackupIterations;
+/// leave the restore working for hours.
+const kMaxBackupIterations = 2000000;
 
 /// Something the person should be told, in plain words.
 class BackupException implements Exception {
@@ -52,12 +56,27 @@ Uint8List _randomBytes(int n) {
   return Uint8List.fromList([for (var i = 0; i < n; i++) r.nextInt(256)]);
 }
 
-Future<SecretKey> _key(String passphrase, List<int> salt, int iterations) =>
-    Pbkdf2(
-      macAlgorithm: Hmac.sha256(),
-      iterations: iterations,
-      bits: 256,
-    ).deriveKeyFromPassword(password: passphrase, nonce: salt);
+Future<List<int>> _stretch(
+  String passphrase,
+  List<int> salt,
+  int iterations,
+) async => (await Pbkdf2(
+  macAlgorithm: Hmac.sha256(),
+  iterations: iterations,
+  bits: 256,
+).deriveKeyFromPassword(password: passphrase, nonce: salt)).extractBytes();
+
+/// The real number of rounds takes seconds, so it runs beside the screen, not
+/// on it. A few (in tests) are not worth the trip.
+Future<SecretKey> _key(
+  String passphrase,
+  List<int> salt,
+  int iterations,
+) async => SecretKey(
+  iterations < 20000
+      ? await _stretch(passphrase, salt, iterations)
+      : await Isolate.run(() => _stretch(passphrase, salt, iterations)),
+);
 
 /// [json] sealed under [passphrase] as the text of a backup file for [appKey].
 Future<String> sealBackup(
@@ -137,7 +156,9 @@ Future<String> openBackup(
   final m = jsonDecode(text) as Map;
   if (m['format'] == _plainFormat) {
     // nothing to open: the data is there as it was saved
-    return m['data'] as String;
+    final data = m['data'];
+    if (data is! String) throw BackupException('That backup file is damaged.');
+    return data;
   }
   if (passphrase == null) {
     throw BackupException('This backup needs its passphrase.');
@@ -169,6 +190,27 @@ Future<String> openBackup(
   }
 }
 
+/// Bigger than this, a backup is sealed and opened beside the screen, which
+/// would otherwise stand still.
+const _bigText = 1 << 20;
+
+Future<String> _sealAside(
+  String appKey,
+  String json,
+  String pass,
+  int iterations,
+  DateTime now,
+) => json.length < _bigText
+    ? sealBackup(appKey, json, pass, iterations: iterations, now: now)
+    : Isolate.run(
+        () => sealBackup(appKey, json, pass, iterations: iterations, now: now),
+      );
+
+Future<String> _openAside(String appKey, String text, String? pass) =>
+    text.length < _bigText
+    ? openBackup(appKey, text, pass)
+    : Isolate.run(() => openBackup(appKey, text, pass));
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 String backupFileName(String appKey, DateTime d) =>
@@ -187,6 +229,7 @@ class BackupController {
     required this.restoreJson,
     this.iterations = kBackupIterations,
     this.strict = false,
+    this.maxBytes = kMaxPickedBytes,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
@@ -194,6 +237,9 @@ class BackupController {
   /// always sealed with a passphrase (there is no "No passphrase" choice), and
   /// the file's name says nothing about what is inside it.
   final bool strict;
+
+  /// The biggest backup file this app opens: more for one that carries photos.
+  final int maxBytes;
 
   /// "cycle", "lifestyle": names the file and binds it to this app.
   final String appKey;
@@ -279,31 +325,47 @@ class BackupController {
       context: context,
       barrierDismissible: false,
       builder: (_) => _Working(
-        pass == null ? 'Making your backup…' : 'Sealing your backup…',
+        pass == null
+            ? 'Making your backup…'
+            : 'Sealing your backup… This can take a little while.',
       ),
     );
-    String sealed;
+    void failed() => messenger.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'The backup could not be made. Check that the phone has free '
+          'storage, and try again.',
+        ),
+      ),
+    );
+    String? made;
     try {
-      sealed = pass == null
+      made = pass == null
           ? plainBackup(appKey, json, now: clock())
-          : await sealBackup(
-              appKey,
-              json,
-              pass,
-              iterations: iterations,
-              now: clock(),
-            );
+          : await _sealAside(appKey, json, pass, iterations, clock());
+    } catch (_) {
+      // said below, once the box is closed
     } finally {
       if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
     }
-    final dir = await getTemporaryDirectory();
-    final file = File(
-      '${dir.path}/${backupFileName(strict ? 'data' : appKey, clock())}',
-    );
-    await file.writeAsString(sealed);
-    final result = await Share.shareXFiles([
-      XFile(file.path, mimeType: 'application/octet-stream'),
-    ], subject: '$appName backup');
+    if (made == null) {
+      failed();
+      return false;
+    }
+    final ShareResult result;
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/${backupFileName(strict ? 'data' : appKey, clock())}',
+      );
+      await file.writeAsString(made, flush: true);
+      result = await Share.shareXFiles([
+        XFile(file.path, mimeType: 'application/octet-stream'),
+      ], subject: '$appName backup');
+    } catch (_) {
+      failed();
+      return false;
+    }
     if (result.status == ShareResultStatus.dismissed) return false;
     await _markDone();
     messenger.showSnackBar(
@@ -319,14 +381,57 @@ class BackupController {
     return true;
   }
 
+  /// Asks before [json], a backup that has been opened, replaces what the app
+  /// holds. An app with more to say about it (Hair's photos) says it here.
+  Future<bool> confirmRestore(BuildContext context, String json) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Replace what is in $appName?'),
+          content: const Text(
+            'Everything in this app now is replaced by the backup. This cannot '
+            'be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Restore'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// Puts [json] in place once [confirmRestore] has said yes.
+  Future<void> putBack(String json) => restoreJson(json);
+
   /// Picks a backup file, asks for its passphrase, and puts it back.
   Future<bool> restore(BuildContext context) async {
-    final picked = await FilePicker.platform.pickFiles(withData: false);
-    final file = picked?.files.single;
-    final bytes = file == null ? null : await readPickedBytes(file);
-    if (bytes == null || !context.mounted) return false;
-    final text = utf8.decode(bytes, allowMalformed: true);
     final messenger = ScaffoldMessenger.of(context);
+    bool cannot(String why) {
+      messenger.showSnackBar(SnackBar(content: Text(why)));
+      return false;
+    }
+
+    final Uint8List? bytes;
+    try {
+      final picked = await FilePicker.platform.pickFiles(withData: false);
+      final file = picked?.files.single;
+      if (file == null) return false;
+      if (file.size > maxBytes) {
+        return cannot('That file is too big to be a Véda backup.');
+      }
+      bytes = await readPickedBytes(file, maxBytes: maxBytes);
+    } catch (_) {
+      return cannot('That file could not be read.');
+    }
+    if (bytes == null) return cannot('That file could not be read.');
+    if (!context.mounted) return false;
+    final text = utf8.decode(bytes, allowMalformed: true);
     final app = backupAppOf(text);
     if (app == null || app != appKey) {
       messenger.showSnackBar(
@@ -355,37 +460,19 @@ class BackupController {
     );
     String json;
     try {
-      json = await openBackup(appKey, text, pass);
+      json = await _openAside(appKey, text, pass);
     } on BackupException catch (e) {
       if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-      return false;
+      return cannot(e.message);
+    } catch (_) {
+      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      return cannot('That backup file is damaged.');
     }
     if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
     if (!context.mounted) return false;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Replace what is in $appName?'),
-        content: const Text(
-          'Everything in this app now is replaced by the backup. This cannot '
-          'be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
-    );
-    if (sure != true) return false;
+    if (!await confirmRestore(context, json)) return false;
     try {
-      await restoreJson(json);
+      await putBack(json);
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('That backup could not be restored.')),
@@ -607,12 +694,15 @@ class _BackupCardState extends State<BackupCard> {
   }
 }
 
+/// The biggest file [readPickedBytes] reads.
+const kMaxPickedBytes = 20 * 1024 * 1024;
+
 /// The bytes of a picked file, or null if it is bigger than [maxBytes]: a very
 /// large file chosen by mistake would otherwise be read whole into memory.
 /// Backups and shelf cards are small.
 Future<Uint8List?> readPickedBytes(
   PlatformFile f, {
-  int maxBytes = 20 * 1024 * 1024,
+  int maxBytes = kMaxPickedBytes,
 }) async {
   if (f.size > maxBytes) return null;
   if (f.bytes != null) return f.bytes;

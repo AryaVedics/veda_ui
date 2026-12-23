@@ -213,6 +213,39 @@ Future<void> deleteTemporaryFiles() async {
   } catch (_) {}
 }
 
+/// Files made for sharing are kept this long, so the app they were sent to has
+/// time to read them.
+const kSharedFilesFor = Duration(hours: 1);
+
+/// Removes the backups, exports and summaries made for sharing (and the copies
+/// the share sheet and the file picker keep) once they are [kSharedFilesFor]
+/// old. Run as each app starts; nothing else in the folder is touched.
+Future<void> deleteOldSharedFiles({Directory? directory, DateTime? now}) async {
+  try {
+    final dir = directory ?? await getTemporaryDirectory();
+    final before = (now ?? DateTime.now()).subtract(kSharedFilesFor);
+    Future<void> sweep(Directory d, bool Function(String name) ours) async {
+      if (!await d.exists()) return;
+      await for (final e in d.list(recursive: d.path != dir.path)) {
+        if (e is! File || !ours(e.uri.pathSegments.last)) continue;
+        try {
+          if ((await e.lastModified()).isBefore(before)) await e.delete();
+        } catch (_) {}
+      }
+    }
+
+    await sweep(
+      dir,
+      (n) =>
+          n.endsWith('.vedabackup') ||
+          n.startsWith('veda-') && n.endsWith('.json') ||
+          n.startsWith('summary-') && n.endsWith('.pdf'),
+    );
+    await sweep(Directory('${dir.path}/share_plus'), (_) => true);
+    await sweep(Directory('${dir.path}/file_picker'), (_) => true);
+  } catch (_) {}
+}
+
 /// Hands [json] to the phone's share sheet as a file.
 Future<void> shareJsonFile(String fileName, String json, String subject) async {
   final dir = await getTemporaryDirectory();

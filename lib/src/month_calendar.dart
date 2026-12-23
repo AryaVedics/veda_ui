@@ -20,6 +20,7 @@ class MonthCalendar extends StatefulWidget {
     required this.marked,
     required this.onDay,
     this.earliest,
+    this.month,
   });
 
   /// The current day; nothing after it can be tapped.
@@ -34,12 +35,18 @@ class MonthCalendar extends StatefulWidget {
   /// The first month it reaches; [kCalendarEarliestMonth] if null.
   final DateTime? earliest;
 
+  /// The month it opens on; the current one if null.
+  final DateTime? month;
+
   @override
   State<MonthCalendar> createState() => _MonthCalendarState();
 }
 
 class _MonthCalendarState extends State<MonthCalendar> {
-  late DateTime _month = DateTime(widget.today.year, widget.today.month);
+  late DateTime _month = DateTime(
+    (widget.month ?? widget.today).year,
+    (widget.month ?? widget.today).month,
+  );
 
   DateTime get _first => widget.earliest ?? kCalendarEarliestMonth;
   DateTime get _last => DateTime(widget.today.year, widget.today.month);
@@ -145,6 +152,9 @@ class _MonthCalendarState extends State<MonthCalendar> {
               ),
               child: Text(
                 '$n',
+                // two figures stay on one line with very large text
+                softWrap: false,
+                overflow: TextOverflow.visible,
                 style: TextStyle(
                   fontSize: 14,
                   color: future
