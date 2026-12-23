@@ -73,6 +73,16 @@ extension on _Voice {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('whoever listens hears that a stopped sound is gone', () async {
+    final p = _Player();
+    await p.start(DateTime(2026));
+    expect(p.active, isTrue);
+    var last = true;
+    p.addListener(() => last = p.active);
+    await p.stop();
+    expect(last, isFalse);
+  });
+
   Future<void> settle(WidgetTester t) async {
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),

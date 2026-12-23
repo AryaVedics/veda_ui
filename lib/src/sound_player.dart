@@ -15,6 +15,7 @@
 //  * Leaving the app pauses it; coming back carries on if it was playing.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
@@ -53,7 +54,8 @@ class _Voice {
   Future<void> fadeTo(double to, Duration over) async {
     final id = ++_token;
     final from = gain;
-    const steps = 14;
+    // a long fade takes more, smaller steps, so none can be heard
+    final steps = math.max(14, over.inMilliseconds ~/ 200);
     for (var i = 1; i <= steps; i++) {
       await Future<void>.delayed(over ~/ steps);
       if (id != _token || gone) return;
@@ -105,6 +107,15 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
   /// [PlaylistVoice]s.
   bool get playsThrough => false;
 
+  /// Whether the sound carries on when the person leaves the app or locks the
+  /// phone (sleep sounds). The app must then keep itself running: a playback
+  /// service on Android, the audio background mode on iPhone.
+  bool get playsAway => false;
+
+  /// How long the sound takes to fade out when a timer set with [setTimer]
+  /// runs out. The fade ends at the chosen time.
+  Duration get timerFade => _crossfade;
+
   static const _mutedKey = 'zen.muted';
   static const _crossfade = Duration(milliseconds: 2800);
   static const _quick = Duration(milliseconds: 500);
@@ -122,6 +133,12 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
   /// Paused only because the app went to the background.
   var _suspended = false;
   int? timerMinutes;
+
+  /// When the timer set with [setTimer] will have ended the sound.
+  DateTime? timerEnds;
+
+  /// The timer has run out and the sound is fading away.
+  var _ending = false;
 
   _Voice? _voice;
 
@@ -216,6 +233,8 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
       try {
         await v?.dispose();
       } catch (_) {}
+      // whatever showed it as loading must not wait for ever
+      if (!_gone) notifyListeners();
     }
   }
 
@@ -223,6 +242,10 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
   /// one, unless it is no longer the one in hand or the person paused.
   void _trackEnded(_Voice v) {
     if (_gone || v != _voice || paused || _suspended) return;
+    if (_ending) {
+      unawaited(stop());
+      return;
+    }
     unawaited(next());
   }
 
@@ -300,6 +323,7 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
   /// playing.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (playsAway) return;
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       suspend();
@@ -312,13 +336,16 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
   Future<void> stop() async {
     _sleepTimer?.cancel();
     timerMinutes = null;
+    timerEnds = null;
+    _ending = false;
     paused = false;
     _generation++; // a sound still loading is dropped when it arrives
     _voice = null;
-    notifyListeners();
-    // every voice there is, not only the current one
+    // every voice there is, not only the current one; let go of before the
+    // listeners hear of it, or [active] would still be true for them
     final all = [..._live];
     _live.clear();
+    notifyListeners();
     await Future.wait([
       for (final v in all) v.fadeTo(0, _quick).then((_) => v.dispose()),
     ]);
@@ -355,6 +382,31 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
     if (m != null) {
       _sleepTimer = Timer(Duration(minutes: m), () async {
         await _voice?.fadeTo(0, _crossfade);
+        await stop();
+        if (!_gone) onSleep?.call();
+      });
+    }
+    notifyListeners();
+  }
+
+  /// Ends the sound [minutes] from now, fading over [timerFade]; null plays on.
+  /// Setting it again while the sound is fading away brings the sound back.
+  void setTimer(int? minutes) {
+    _sleepTimer?.cancel();
+    if (_ending) {
+      _ending = false;
+      unawaited(_voice?.fadeTo(_target, _quick));
+    }
+    timerMinutes = minutes;
+    timerEnds = null;
+    if (minutes != null) {
+      final whole = Duration(minutes: minutes);
+      final fade = timerFade < whole ? timerFade : whole;
+      timerEnds = DateTime.now().add(whole);
+      _sleepTimer = Timer(whole - fade, () async {
+        _ending = true;
+        await _voice?.fadeTo(0, fade);
+        if (!_ending || _gone) return; // stopped, or given longer meanwhile
         await stop();
         if (!_gone) onSleep?.call();
       });
