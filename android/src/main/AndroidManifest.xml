@@ -36,6 +36,7 @@
         <provider android:authorities="com.aryavedics.sleep.link" />
         <provider android:authorities="com.aryavedics.hair.link" />
         <provider android:authorities="com.aryavedics.learn.link" />
+        <provider android:authorities="com.aryavedics.kitchen.link" />
     </queries>
 
     <application>

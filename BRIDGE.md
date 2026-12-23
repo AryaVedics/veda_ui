@@ -24,6 +24,7 @@ its own copy if the person wants it.
 | Daily check-ins (sleep, water, exercise, stress) and food | Véda Lifestyle | Véda (its Lifestyle tab and food card, so nothing is entered twice); Cycle (sleep and stress by phase) |
 | ~~Period days and estimated phase~~ | ~~Véda Cycle~~ | **Not shared, 2026-11-11.** Véda Cycle publishes nothing (see "Véda Cycle reads, never shares") |
 | Products started and stopped, daily checklist | Véda Routine | Sun (which sunscreen, its SPF); later Véda's Trends markers, only if it stays uncluttered |
+| Dishes the person sends, and the shopping list while they show it | Véda Kitchen | Lifestyle (a dish becomes a food to log); Today (what is still to buy) |
 | Sunscreen put on, UV by day | Véda Sun | Routine (tick "sunscreen" on the checklist); Lifestyle (sun days beside sleep) |
 
 Cycle is the most sensitive: it publishes nothing at all (see below).
@@ -170,6 +171,13 @@ will, understandably, want every possible risk removed, and even an optional lin
 ## Véda Learn publishes its reading days (2026-12-14)
 `LinkApp.learn` publishes only `data.days`, the dates (yyyy-mm-dd, last fortnight) on which the person read, and reads
 no other app. Today shows "Learn: you read today." As everywhere, nothing is shared until the person links it.
+
+## Véda Kitchen publishes sent dishes and a shown shopping list (2026-12-23)
+`LinkApp.kitchen` reads no other app. It publishes `data.dishes`, only the dishes the person sent one by one (id, name,
+`per` "100g" or "serving", kcal, protein, carbs, fat, fiber, `serving_grams` when weighed, `at`), and `data.shopping.items`,
+what is still to buy as plain lines, only while "Show in Véda Today" is on. Recipes, notes and the week are never in it.
+Lifestyle keeps a dish as the person's own food and remembers each `at`, so a food deleted there comes back only if the
+dish is sent again. Today shows the list live and keeps no copy of it.
 
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
