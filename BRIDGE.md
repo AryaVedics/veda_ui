@@ -25,6 +25,7 @@ its own copy if the person wants it.
 | ~~Period days and estimated phase~~ | ~~Véda Cycle~~ | **Not shared, 2026-11-11.** Véda Cycle publishes nothing (see "Véda Cycle reads, never shares") |
 | Products started and stopped, daily checklist | Véda Routine | Sun (which sunscreen, its SPF); later Véda's Trends markers, only if it stays uncluttered |
 | Dishes the person sends, and the shopping list while they show it | Véda Kitchen | Lifestyle (a dish becomes a food to log); Today (what is still to buy) |
+| Harvests the person sends, and what the shed is low on while they show it | Véda Garden | Kitchen (recipes that use it); Today (what is to buy) |
 | Sunscreen put on, UV by day | Véda Sun | Routine (tick "sunscreen" on the checklist); Lifestyle (sun days beside sleep) |
 
 Cycle is the most sensitive: it publishes nothing at all (see below).
@@ -178,6 +179,13 @@ no other app. Today shows "Learn: you read today." As everywhere, nothing is sha
 what is still to buy as plain lines, only while "Show in Véda Today" is on. Recipes, notes and the week are never in it.
 Lifestyle keeps a dish as the person's own food and remembers each `at`, so a food deleted there comes back only if the
 dish is sent again. Today shows the list live and keeps no copy of it.
+
+## Véda Garden publishes sent harvests and a shown shed list (2026-12-23)
+`LinkApp.garden` reads no other app. It publishes `data.harvest`, only the harvests the person sent one by one and only for
+14 days after picking (`id`, `name`, `amount` as words such as "2 kg", `day`, and `sent`, when it was sent, in milliseconds), and `data.shopping.items`, what is running low
+in the shed as plain lines, only while "Show in Véda Today" is on. Plants, their diary, photos and maps are never in it.
+Kitchen shows a sent harvest in its message box with the recipes that use it; Today lists the shed's items beside Kitchen's
+shopping list. Neither keeps a copy.
 
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).

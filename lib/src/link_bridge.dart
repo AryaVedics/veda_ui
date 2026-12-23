@@ -83,6 +83,14 @@ enum LinkApp {
     'Véda Kitchen',
     'Dishes you send, and your shopping list',
   ),
+  // Véda Garden only publishes: the harvests sent to Kitchen, and what is
+  // running low in the shed while the person shows it in Today.
+  garden(
+    'garden',
+    'com.aryavedics.garden.link',
+    'Véda Garden',
+    'Harvests you send, and what your shed is low on',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',

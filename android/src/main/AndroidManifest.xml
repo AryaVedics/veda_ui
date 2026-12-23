@@ -28,6 +28,7 @@
         <package android:name="com.aryavedics.hair" />
         <package android:name="com.aryavedics.today" />
         <package android:name="com.aryavedics.learn" />
+        <package android:name="com.aryavedics.garden" />
         <provider android:authorities="com.aryavedics.sun.link" />
         <provider android:authorities="com.aryavedics.lifestyle.link" />
         <provider android:authorities="com.aryavedics.cycle.link" />
@@ -37,6 +38,7 @@
         <provider android:authorities="com.aryavedics.hair.link" />
         <provider android:authorities="com.aryavedics.learn.link" />
         <provider android:authorities="com.aryavedics.kitchen.link" />
+        <provider android:authorities="com.aryavedics.garden.link" />
     </queries>
 
     <application>
