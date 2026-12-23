@@ -892,6 +892,30 @@ Offset forestHeldAt(ForestAnimal animal, ForestPose pose) {
   return Offset.lerp(pose.handL, pose.handR, 0.5)!;
 }
 
+/// Paints something on the head of a friend in [pose], such as a hat, in the
+/// units of [paintAnimalHead] (the head's radius is 1, its centre at zero). For
+/// the held things of [paintForestFriend], in the friend's own units.
+void paintOnForestHead(
+  Canvas canvas,
+  ForestAnimal animal,
+  ForestPose pose,
+  void Function(Canvas canvas) paint,
+) {
+  final coat = _coatOf(animal), as = _fitted(coat, pose);
+  final at = _headAt(coat, as);
+  canvas.save();
+  // as in [_head]
+  canvas.translate(at.dx, at.dy + 0.6);
+  canvas.rotate(as.headTilt);
+  canvas.translate(0, -0.6);
+  canvas.scale(
+    coat.headScale * (coat.sideFace ? _facing(as) : 1),
+    coat.headScale,
+  );
+  paint(canvas);
+  canvas.restore();
+}
+
 /// An open book seen from the cover side, a gold star on the front.
 void paintBook(
   Canvas canvas,
