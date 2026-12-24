@@ -114,6 +114,14 @@ enum LinkApp {
     'Véda Smile',
     'Dentist visits and what comes round, and what is running low',
   ),
+  // Véda Curio only publishes: how many doses are still to take, as a number,
+  // while the person shows it in Today. Never what they are.
+  curio(
+    'curio',
+    'com.aryavedics.curio.link',
+    'Véda Curio',
+    'How many doses are still to take, never which',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',

@@ -209,6 +209,11 @@ is on: `data.day`, `data.shopping.items` (both for Today) and `data.pantry` (for
 time, a planned step only "Dental treatment" and what is to be taken only "Dentist's instructions" with its times. Notes, photos, the
 tooth map, treatments and past visits are never in it.
 
+## Véda Curio publishes a number (2026-12-24)
+`LinkApp.curio` reads no other app and publishes one thing, only while its own switch is on: `data.day`, for Today, in the same shape
+as Pets, with a line for each of the next 14 days that says how many doses on the list have nothing noted yet ("2 to take"). Names,
+whose they are, amounts, notes, photos and what was taken or skipped are never in it.
+
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
 Store subscriptions belong to one app, so Véda publishes a small `patron` entry over the same local channel as the

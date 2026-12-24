@@ -266,7 +266,8 @@ class _LinkSectionState extends State<LinkSection> {
                     ),
                     child: Row(
                       children: [
-                        for (final app in installed)
+                        // a few stand for all of them on a narrow phone
+                        for (final app in installed.take(6))
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: CircleAvatar(

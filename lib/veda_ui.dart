@@ -76,6 +76,7 @@ export 'src/released_apps.dart';
 export 'src/restore_inbox.dart';
 export 'src/score_ring.dart';
 export 'src/shelf_glyph.dart';
+export 'src/phone_number.dart';
 export 'src/shelf_card.dart';
 export 'src/shelf_cards.dart';
 export 'src/shelf_item.dart';
