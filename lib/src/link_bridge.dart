@@ -107,6 +107,13 @@ enum LinkApp {
     'Véda Pets',
     'What comes round for your pets, and what is running low',
   ),
+  // Véda Smile only publishes, in the same way as Pets.
+  smile(
+    'smile',
+    'com.aryavedics.smile.link',
+    'Véda Smile',
+    'Dentist visits and what comes round, and what is running low',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',

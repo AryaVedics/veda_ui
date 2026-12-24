@@ -203,6 +203,12 @@ Today. `data.shopping.items`: what is running low as plain lines, for Today. `da
 which offers to put it on its shopping list and remembers only the ids it has seen to. A medicine is only "Medicine" with its times,
 never its name; health notes, weights, photos and past visits are never in it.
 
+## Véda Smile publishes what comes round and what is low (2026-12-23)
+`LinkApp.smile` reads no other app and publishes the same three things as Pets, in the same shape and each only while its own switch
+is on: `data.day`, `data.shopping.items` (both for Today) and `data.pantry` (for Pantry). A dentist visit is only "Dentist" with its
+time, a planned step only "Dental treatment" and what is to be taken only "Dentist's instructions" with its times. Notes, photos, the
+tooth map, treatments and past visits are never in it.
+
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
 Store subscriptions belong to one app, so Véda publishes a small `patron` entry over the same local channel as the

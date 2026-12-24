@@ -41,6 +41,7 @@
         <provider android:authorities="com.aryavedics.garden.link" />
         <provider android:authorities="com.aryavedics.pantry.link" />
         <provider android:authorities="com.aryavedics.pets.link" />
+        <provider android:authorities="com.aryavedics.smile.link" />
     </queries>
 
     <application>
