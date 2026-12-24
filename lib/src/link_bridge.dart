@@ -99,6 +99,14 @@ enum LinkApp {
     'Véda Pantry',
     'Your shopping list, and what is on your shelves',
   ),
+  // Véda Pets only publishes: what comes round and what is running low, each
+  // while the person shows it in Today or offers it to Pantry.
+  pets(
+    'pets',
+    'com.aryavedics.pets.link',
+    'Véda Pets',
+    'What comes round for your pets, and what is running low',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',

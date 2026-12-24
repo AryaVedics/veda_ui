@@ -196,6 +196,13 @@ ingredients' names; 14 days, only while "Tell Véda Pantry what I cook" is on) o
 dish; Garden's `data.pantry` (the same shape as `harvest`, only harvests sent to Pantry) offers to put them on a shelf. Pantry
 remembers the ids it has seen to, and nothing else of either. Names are compared by `sameFood` in `food_names.dart`.
 
+## Véda Pets publishes what comes round and what is low (2026-12-23)
+`LinkApp.pets` reads no other app. It publishes three things, each only while its own switch is on. `data.day`: a line for each
+thing that comes round in the next 14 days (`from`, `until` when it stops being shown, `text`, such as "Biscuit: Worming"), for
+Today. `data.shopping.items`: what is running low as plain lines, for Today. `data.pantry`: the same as `id` and `name`, for Pantry,
+which offers to put it on its shopping list and remembers only the ids it has seen to. A medicine is only "Medicine" with its times,
+never its name; health notes, weights, photos and past visits are never in it.
+
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
 Store subscriptions belong to one app, so Véda publishes a small `patron` entry over the same local channel as the
