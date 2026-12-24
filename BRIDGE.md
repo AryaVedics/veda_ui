@@ -214,6 +214,19 @@ tooth map, treatments and past visits are never in it.
 as Pets, with a line for each of the next 14 days that says how many doses on the list have nothing noted yet ("2 to take"). Names,
 whose they are, amounts, notes, photos and what was taken or skipped are never in it.
 
+## Véda Biome publishes that a visit is near and what is low (2026-12-24)
+`LinkApp.biome` publishes two things, each only while its own switch is on and with the membership: `data.day`, for Today, in the
+same shape as Pets, a line for each day within a week of the next appointment or test ("Appointment tomorrow", never its name,
+place or reason), and `data.shopping.items`, the names of the supplements running low. Nothing of the diary, the bathroom log,
+meals or vaginal health is ever in it. It reads one feed: Kitchen's `data.cooked_biome` (the same shape as `cooked`, only while
+"Tell Véda Biome what I cook" is on there) and offers to note the dish as a meal with its plants.
+
+## Véda Eyes publishes the next check-up, drops still to take and what is low (2026-12-24)
+`LinkApp.eyes` publishes three things, each only while its own switch is on and with the membership: in `data.day`, in the same
+shape as Pets, a line for each day within a week of the next check-up ("Check-up tomorrow") and a line that says how often drops
+are still to take ("drops to take 2 times", never which); and in `data.shopping.items` the names of lenses with few pairs left
+and of drops marked as running low. Notes, breaks, prescriptions, the eye history and photos are never in it. It reads nothing.
+
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
 Store subscriptions belong to one app, so Véda publishes a small `patron` entry over the same local channel as the

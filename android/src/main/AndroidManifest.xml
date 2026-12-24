@@ -20,6 +20,7 @@
         <package android:name="com.aryavedics.kitchen" />
         <package android:name="com.aryavedics.pantry" />
         <package android:name="com.aryavedics.beauty" />
+        <package android:name="com.aryavedics.biome" />
         <package android:name="com.aryavedics.smile" />
         <package android:name="com.aryavedics.pets" />
         <package android:name="com.aryavedics.eyes" />
@@ -44,6 +45,8 @@
         <provider android:authorities="com.aryavedics.smile.link" />
         <provider android:authorities="com.aryavedics.curio.link" />
         <provider android:authorities="com.aryavedics.beauty.link" />
+        <provider android:authorities="com.aryavedics.biome.link" />
+        <provider android:authorities="com.aryavedics.eyes.link" />
     </queries>
 
     <application>

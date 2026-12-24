@@ -130,6 +130,24 @@ enum LinkApp {
     'Véda Beauty',
     'Your next occasion, and what is running low',
   ),
+  // Véda Biome publishes that an appointment or test is near and which
+  // supplements are running low, each only while the person shows it in Today.
+  // Never what the appointment is, and nothing of the diary.
+  biome(
+    'biome',
+    'com.aryavedics.biome.link',
+    'Véda Biome',
+    'That an appointment is near, and supplements running low',
+  ),
+  // Véda Eyes publishes when the next check-up is, how many times drops are still
+  // to take and which lenses and drops run low, each only while the person shows
+  // it in Today. Never which drops are to take, and nothing of the diary.
+  eyes(
+    'eyes',
+    'com.aryavedics.eyes.link',
+    'Véda Eyes',
+    'Your next check-up, drops still to take, and what is running low',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',
