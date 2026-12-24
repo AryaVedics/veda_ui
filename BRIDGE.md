@@ -232,3 +232,8 @@ Never sent to a server; never published by Cycle or read by it.
   for every caller except Véda. **iPhone gap:** the App Group feed is one shared file that any family app can open, so on
   iPhone the food part still has to move into its own file that only Véda opens, before iPhone Link ships.
 - **Véda Cycle** is listed in the other apps as "Reads only, shares nothing", with no switch.
+
+## Véda Beauty publishes the next occasion and what is low (2026-12-24)
+`LinkApp.beauty` reads no other app and publishes two things for Today, each only while its own switch is on: `data.day`, in the
+same shape as Pets, with a line for each of the next 14 days that names the next occasion within 30 days ("Mehendi in 3 days"), and
+`data.shopping.items`, the names of the products marked as running low. Looks, photos, notes, checklists and the diary are never in it.

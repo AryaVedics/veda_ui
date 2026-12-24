@@ -43,6 +43,7 @@
         <provider android:authorities="com.aryavedics.pets.link" />
         <provider android:authorities="com.aryavedics.smile.link" />
         <provider android:authorities="com.aryavedics.curio.link" />
+        <provider android:authorities="com.aryavedics.beauty.link" />
     </queries>
 
     <application>

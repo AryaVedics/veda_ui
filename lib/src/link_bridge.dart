@@ -122,6 +122,14 @@ enum LinkApp {
     'Véda Curio',
     'How many doses are still to take, never which',
   ),
+  // Véda Beauty only publishes: the next occasion and what is running low, each
+  // while the person shows it in Today.
+  beauty(
+    'beauty',
+    'com.aryavedics.beauty.link',
+    'Véda Beauty',
+    'Your next occasion, and what is running low',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',

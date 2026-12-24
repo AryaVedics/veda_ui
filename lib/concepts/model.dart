@@ -93,7 +93,16 @@ class Rec {
 }
 
 class ConceptData {
-  const ConceptData({this.days = const {}, this.records = const {}});
+  const ConceptData({
+    this.days = const {},
+    this.records = const {},
+    this.unread,
+  });
+
+  /// Entries of the file that could not be read, just as they stood there. They
+  /// are not shown, but are written back with every save, so nothing is lost.
+  /// Null in data the app made itself: the store then keeps those it had.
+  final List<Object?>? unread;
 
   final Map<String, DayLog> days;
 
@@ -143,23 +152,68 @@ class ConceptData {
           for (final r in e.value) {'id': r.id, 'values': r.values},
         ],
     },
+    if (unread case final u? when u.isNotEmpty) 'unread': u,
   };
 
-  static ConceptData fromJson(Map<String, Object?> j) => ConceptData(
-    days: {
-      for (final d in (j['days'] as List? ?? const []))
-        (d as Map)['day'] as String: DayLog.fromJson(d.cast<String, Object?>()),
-    },
-    records: {
-      for (final e in ((j['records'] as Map?) ?? const {}).entries)
-        e.key as String: [
-          for (final r in e.value as List)
-            Rec(
-              (r as Map)['id'] as String,
-              (r['values'] as Map).cast<String, Object?>(),
-            ),
-        ],
-    },
+  /// One entry that cannot be read is set aside in [unread]; the rest is read.
+  /// A file that is not built like this at all still throws.
+  static ConceptData fromJson(Map<String, Object?> j) {
+    final before = j['unread'];
+    final unread = <Object?>[if (before is List) ...before];
+    T? read<T>(Object? raw, T Function() how, [String? collection]) {
+      try {
+        return how();
+      } catch (_) {
+        unread.add(
+          collection == null ? raw : {'collection': collection, 'entry': raw},
+        );
+        return null;
+      }
+    }
+
+    DayLog day(Object? raw) {
+      final d = DayLog.fromJson((raw as Map).cast<String, Object?>());
+      if (dayKey(parseDayKey(d.day)) != d.day) throw FormatException(d.day);
+      return d;
+    }
+
+    Rec record(Object? raw) {
+      final r = raw as Map;
+      return Rec(
+        r['id'] as String,
+        (r['values'] as Map).cast<String, Object?>(),
+      );
+    }
+
+    return ConceptData(
+      days: {
+        for (final raw in (j['days'] as List? ?? const []))
+          if (read(raw, () => day(raw)) case final d?) d.day: d,
+      },
+      records: {
+        for (final e in ((j['records'] as Map?) ?? const {}).entries)
+          e.key as String: [
+            for (final raw in e.value as List)
+              ?read(raw, () => record(raw), e.key as String),
+          ],
+      },
+      unread: unread,
+    );
+  }
+}
+
+/// For Today's messages: that some entries could not be read; null when all could.
+NoticeMessage? unreadNotice(ConceptData data) {
+  final n = data.unread?.length ?? 0;
+  if (n == 0) return null;
+  return NoticeMessage(
+    'unread-$n',
+    PhosphorIconsThin.info,
+    n == 1
+        ? 'One saved entry could not be read, so it is not shown. It is kept in '
+              'the file, and everything else is here.'
+        : '$n saved entries could not be read, so they are not shown. They are '
+              'kept in the file, and everything else is here.',
   );
 }
 
@@ -175,6 +229,17 @@ class ConceptStore extends JsonStore<ConceptData> {
 
   @override
   Map<String, Object?> toJson(ConceptData value) => value.toJson();
+
+  @override
+  Future<void> set(ConceptData next) => super.set(
+    next.unread != null || data.unread == null
+        ? next
+        : ConceptData(
+            days: next.days,
+            records: next.records,
+            unread: data.unread,
+          ),
+  );
 
   /// Saves a day; a day with nothing left in it is removed.
   Future<void> saveDay(DayLog day) {

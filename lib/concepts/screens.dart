@@ -205,6 +205,7 @@ class _TodayState extends State<_Today> with SingleTickerProviderStateMixin {
   /// reloaded each time Today redraws.
   List<NoticeMessage> _noticesFor() {
     final now = <NoticeMessage>[
+      ?unreadNotice(widget.store.data),
       ...?widget.app.notices?.call(widget.store, widget.now),
       NoticeMessage('how', PhosphorIconsThin.info, widget.app.how),
     ];
