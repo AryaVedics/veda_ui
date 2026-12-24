@@ -36,6 +36,7 @@ object FamilyKeys {
         "com.aryavedics.today",
         "com.aryavedics.learn",
         "com.aryavedics.garden",
+        "com.aryavedics.pantry",
     )
 
     /** SHA-256 fingerprints of our signing certificates, upper-case with colons. */

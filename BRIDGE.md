@@ -25,7 +25,8 @@ its own copy if the person wants it.
 | ~~Period days and estimated phase~~ | ~~Véda Cycle~~ | **Not shared, 2026-11-11.** Véda Cycle publishes nothing (see "Véda Cycle reads, never shares") |
 | Products started and stopped, daily checklist | Véda Routine | Sun (which sunscreen, its SPF); later Véda's Trends markers, only if it stays uncluttered |
 | Dishes the person sends, and the shopping list while they show it | Véda Kitchen | Lifestyle (a dish becomes a food to log); Today (what is still to buy) |
-| Harvests the person sends, and what the shed is low on while they show it | Véda Garden | Kitchen (recipes that use it); Today (what is to buy) |
+| Harvests the person sends, and what the shed is low on while they show it | Véda Garden | Kitchen (recipes that use it); Pantry (put it on a shelf); Today (what is to buy) |
+| The shopping list, and the names of what is on the shelves, each while they show it | Véda Pantry | Today (what is to buy); Kitchen (recipes there is everything for) |
 | Sunscreen put on, UV by day | Véda Sun | Routine (tick "sunscreen" on the checklist); Lifestyle (sun days beside sleep) |
 
 Cycle is the most sensitive: it publishes nothing at all (see below).
@@ -186,6 +187,14 @@ dish is sent again. Today shows the list live and keeps no copy of it.
 in the shed as plain lines, only while "Show in Véda Today" is on. Plants, their diary, photos and maps are never in it.
 Kitchen shows a sent harvest in its message box with the recipes that use it; Today lists the shed's items beside Kitchen's
 shopping list. Neither keeps a copy.
+
+## Véda Pantry publishes a shown shopping list and shown shelves (2026-12-23)
+`LinkApp.pantry` publishes `data.shopping.items`, what is still to buy as plain lines, only while "Show in Véda Today" is on, and
+`data.shelves`, only the names of what is in stock, only while "Show my shelves in Véda Kitchen" is on. Dates, amounts, prices,
+photos, barcodes and notes are never in it. It reads two feeds. Kitchen's `data.cooked` (`id`, `title`, `day`, `items`: the
+ingredients' names; 14 days, only while "Tell Véda Pantry what I cook" is on) offers the things on the shelves that went into a
+dish; Garden's `data.pantry` (the same shape as `harvest`, only harvests sent to Pantry) offers to put them on a shelf. Pantry
+remembers the ids it has seen to, and nothing else of either. Names are compared by `sameFood` in `food_names.dart`.
 
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).

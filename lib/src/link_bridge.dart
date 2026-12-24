@@ -91,6 +91,14 @@ enum LinkApp {
     'Véda Garden',
     'Harvests you send, and what your shed is low on',
   ),
+  // Véda Pantry publishes its shopping list while the person shows it in Today,
+  // and the names of what is on the shelves while they show those in Kitchen.
+  pantry(
+    'pantry',
+    'com.aryavedics.pantry.link',
+    'Véda Pantry',
+    'Your shopping list, and what is on your shelves',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',

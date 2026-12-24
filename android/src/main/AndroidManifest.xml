@@ -39,6 +39,7 @@
         <provider android:authorities="com.aryavedics.learn.link" />
         <provider android:authorities="com.aryavedics.kitchen.link" />
         <provider android:authorities="com.aryavedics.garden.link" />
+        <provider android:authorities="com.aryavedics.pantry.link" />
     </queries>
 
     <application>
