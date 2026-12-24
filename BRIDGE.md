@@ -227,6 +227,13 @@ shape as Pets, a line for each day within a week of the next check-up ("Check-up
 are still to take ("drops to take 2 times", never which); and in `data.shopping.items` the names of lenses with few pairs left
 and of drops marked as running low. Notes, breaks, prescriptions, the eye history and photos are never in it. It reads nothing.
 
+## Véda Storybook publishes the question of the day, that a visit is near, and recipes sent to Kitchen (2026-12-24)
+`LinkApp.storybook` publishes three things with the membership: in `data.day`, in the same shape as Pets and each only while its
+own switch is on, the question of the day for two weeks ahead and a line for each day within a week of the next visit ("A visit
+tomorrow", never with whom); and `data.recipes`, the family recipes the person sent to Kitchen one by one, for two weeks each:
+`{id, sent, title, from, serves, ingredients: [..], steps: [..]}`, `sent` growing when one is sent again. The story behind a
+recipe, its photos and its recording stay in Storybook, and no story or letter is ever in the feed. It reads nothing.
+
 ## The Patron flag (decided 2026-10-27)
 One Véda Patron membership covers Véda, Routine, Lifestyle and Sun (not Cycle, which is sealed and has its own plan).
 Store subscriptions belong to one app, so Véda publishes a small `patron` entry over the same local channel as the

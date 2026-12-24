@@ -42,6 +42,7 @@ object FamilyKeys {
         "com.aryavedics.beauty",
         "com.aryavedics.biome",
         "com.aryavedics.eyes",
+        "com.aryavedics.storybook",
     )
 
     /** SHA-256 fingerprints of our signing certificates, upper-case with colons. */

@@ -24,6 +24,7 @@
         <package android:name="com.aryavedics.smile" />
         <package android:name="com.aryavedics.pets" />
         <package android:name="com.aryavedics.eyes" />
+        <package android:name="com.aryavedics.storybook" />
         <package android:name="com.aryavedics.mind" />
         <package android:name="com.aryavedics.sleep" />
         <package android:name="com.aryavedics.hair" />
@@ -47,6 +48,7 @@
         <provider android:authorities="com.aryavedics.beauty.link" />
         <provider android:authorities="com.aryavedics.biome.link" />
         <provider android:authorities="com.aryavedics.eyes.link" />
+        <provider android:authorities="com.aryavedics.storybook.link" />
     </queries>
 
     <application>

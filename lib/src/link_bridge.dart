@@ -148,6 +148,15 @@ enum LinkApp {
     'Véda Eyes',
     'Your next check-up, drops still to take, and what is running low',
   ),
+  // Véda Storybook publishes the question of the day and that a visit is near,
+  // each only while the person shows it in Today, and the family recipes they
+  // send to Kitchen. Never a story, a letter, a photo or a recording.
+  storybook(
+    'storybook',
+    'com.aryavedics.storybook.link',
+    'Véda Storybook',
+    'The question of the day, that a visit is near, and recipes you send',
+  ),
   today(
     'today',
     'com.aryavedics.today.link',

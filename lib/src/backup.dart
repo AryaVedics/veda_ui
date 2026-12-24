@@ -301,6 +301,20 @@ class BackupController {
     } catch (_) {}
   }
 
+  /// For an app that makes its own kind of file (Storybook's, with hours of
+  /// recordings in it): the same questions and the same note of when.
+  @protected
+  Future<void> markBackedUp() => _markDone();
+
+  /// A new passphrase, '' for none, or null when cancelled.
+  @protected
+  Future<String?> askNewPassphrase(BuildContext context) =>
+      _askNewPassphrase(context, appName, strict: strict);
+
+  @protected
+  Future<String?> askPassphrase(BuildContext context) =>
+      _askPassphrase(context);
+
   Future<void> _markDone() async {
     try {
       final p = await _prefs;
@@ -482,6 +496,20 @@ class BackupController {
     messenger.showSnackBar(const SnackBar(content: Text('Restored.')));
     return true;
   }
+}
+
+/// Says what is being done until what it returns is called, once or more.
+VoidCallback showBackupWorking(BuildContext context, String text) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(canPop: false, child: _Working(text)),
+  );
+  navigator.push(route);
+  return () {
+    if (route.isActive) navigator.removeRoute(route);
+  };
 }
 
 class _Working extends StatelessWidget {

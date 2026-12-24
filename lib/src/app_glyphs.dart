@@ -30,6 +30,7 @@ Widget vedaAppGlyph(String id, Color color, {double size = 22}) {
               'smile' => PhosphorIconsThin.smiley,
               'pets' => PhosphorIconsThin.pawPrint,
               'eyes' => PhosphorIconsThin.eye,
+              'storybook' => PhosphorIconsThin.bookOpenText,
               'mind' => PhosphorIconsThin.flowerLotus,
               _ => PhosphorIconsThin.circle,
             }, color: color),
