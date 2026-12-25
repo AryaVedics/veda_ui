@@ -14,18 +14,19 @@
 //     a recommendation.
 //   - A source is named only where one clearly applies.
 //   - Warm in tone, like the rest of the app.
-//   - Eleven themes in three groups; a theme needs at least three notes.
+//   - Themes sit in groups (LearnGroup); a theme needs at least three notes.
 //
 // DRAFT: to be read by a clinician and by the lawyer before a store release.
 
 import 'package:flutter/widgets.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-/// The three parts of the portal: what themes sit together on its front page.
+/// The parts of the portal: what themes sit together on its front page.
 enum LearnGroup {
   skin('Your skin'),
   products('Products and labels'),
   everyday('Everyday life'),
+  body('Head to toe'),
   food('Food and nutrition');
 
   const LearnGroup(this.title);
@@ -107,6 +108,36 @@ enum LearnCategory {
     'What common ingredients are, and where they turn up.',
     LearnGroup.products,
     PhosphorIconsThin.flask,
+  ),
+  teeth(
+    'Teeth and mouth',
+    'Enamel, gums and what saliva does all day.',
+    LearnGroup.body,
+    PhosphorIconsThin.tooth,
+  ),
+  eyes(
+    'Eyes and sight',
+    'How eyes work, and what tires them.',
+    LearnGroup.body,
+    PhosphorIconsThin.eye,
+  ),
+  hair(
+    'Hair and scalp',
+    'How hair grows, sheds and changes.',
+    LearnGroup.body,
+    PhosphorIconsThin.scissors,
+  ),
+  allergies(
+    'Allergies',
+    'What an allergy is, and where they come from.',
+    LearnGroup.body,
+    PhosphorIconsThin.flower,
+  ),
+  gut(
+    'Gut and digestion',
+    'Where food goes, and who lives there.',
+    LearnGroup.body,
+    PhosphorIconsThin.spiral,
   ),
   foodLabels(
     'Food labels',
@@ -2098,6 +2129,294 @@ const List<LearnEntry> kLearnEntries = [
         '2.5 grams of salt. Some labels give both numbers and some give '
         'only one, so it helps to know which is shown.',
   ),
+
+  // ---- more on sleep
+  LearnEntry(
+    id: 'sleep-cycles',
+    category: LearnCategory.sleep,
+    title: 'Sleep comes in rounds',
+    body: 'A night is made of rounds of about 90 minutes, each moving through lighter sleep, deep sleep and dreaming. Deep sleep fills more of the early rounds and dreaming more of the later ones, so a short night tends to lose dreaming most.',
+  ),
+  LearnEntry(
+    id: 'sleep-light',
+    category: LearnCategory.sleep,
+    title: 'Light sets the body clock',
+    body: 'Daylight in the morning tells the body clock that the day has begun, and dim light in the evening lets the sleep hormone melatonin rise. Bright light late at night can push that rise later.',
+  ),
+  LearnEntry(
+    id: 'sleep-caffeine',
+    category: LearnCategory.sleep,
+    title: 'Caffeine lingers for hours',
+    body: 'About half of the caffeine in a cup of coffee is still in the body around five hours later, and that time varies a good deal from person to person. Tea, cola and dark chocolate carry some too.',
+  ),
+  LearnEntry(
+    id: 'sleep-naps',
+    category: LearnCategory.sleep,
+    title: 'Why some naps leave people groggy',
+    body: 'A short nap of about 20 minutes mostly stays in light sleep. Waking from a longer one can mean waking out of deep sleep, which is why the first minutes after it may feel heavy.',
+  ),
+  LearnEntry(
+    id: 'sleep-cool-room',
+    category: LearnCategory.sleep,
+    title: 'The body cools down to sleep',
+    body: 'Body temperature drops a little as sleep begins. That is why many people find a cooler, darker room easier to fall asleep in, and why a warm bath an hour or so before bed can leave people sleepy: the body cools afterwards.',
+  ),
+  LearnEntry(
+    id: 'sleep-age',
+    category: LearnCategory.sleep,
+    title: 'Sleep changes with age',
+    body: 'Babies sleep for much of the day, teenagers tend to fall asleep and wake later, and older adults often sleep more lightly and wake earlier. The amount that leaves a person rested varies too.',
+  ),
+
+  // ---- teeth and mouth
+  LearnEntry(
+    id: 'teeth-enamel',
+    category: LearnCategory.teeth,
+    title: 'Enamel is the hardest thing the body makes',
+    body: 'The outer layer of a tooth is harder than bone, but it has no living cells, so the body cannot grow it back once it is worn away. Minerals in saliva can harden enamel that has only begun to soften.',
+  ),
+  LearnEntry(
+    id: 'teeth-layers',
+    category: LearnCategory.teeth,
+    title: 'What is inside a tooth',
+    body: 'Under the enamel is dentine, a softer layer with tiny channels, and at the centre is the pulp, which holds nerves and blood vessels. When dentine is uncovered, cold and sweet things can reach those nerves more easily.',
+  ),
+  LearnEntry(
+    id: 'teeth-plaque',
+    category: LearnCategory.teeth,
+    title: 'What plaque is',
+    body: 'Plaque is a soft, sticky film of bacteria that forms on teeth again within hours of cleaning. Left in place it can harden into tartar, which brushing does not remove.',
+  ),
+  LearnEntry(
+    id: 'teeth-saliva',
+    category: LearnCategory.teeth,
+    title: 'Saliva works all day',
+    body: 'Saliva rinses food away, softens acids and carries minerals to the teeth. Much less of it is made during sleep, which is one reason breath and mouths feel different in the morning.',
+  ),
+  LearnEntry(
+    id: 'teeth-acid',
+    category: LearnCategory.teeth,
+    title: 'Sugar, acid and the time between',
+    body: 'Bacteria in plaque turn sugar into acid for about half an hour after eating. Dentists often point out that how often sugar is eaten matters as well as how much, because each time starts that half hour again.',
+  ),
+  LearnEntry(
+    id: 'teeth-fluoride',
+    category: LearnCategory.teeth,
+    title: 'What fluoride does',
+    body: 'Fluoride is a mineral found in most toothpastes, in some tap water and naturally in tea. It joins the surface of enamel and helps it stand up better to acid.',
+  ),
+  LearnEntry(
+    id: 'teeth-gums',
+    category: LearnCategory.teeth,
+    title: 'Gums, and pink on the brush',
+    body: 'Gums hug the teeth and seal the space around them. A little pink on the brush is common when gums are irritated, often by plaque along the gum line, and many dentists like to hear about it when it carries on.',
+  ),
+  LearnEntry(
+    id: 'teeth-count',
+    category: LearnCategory.teeth,
+    title: 'Twenty teeth, then thirty-two',
+    body: 'Children usually have 20 first teeth, which begin to loosen at about six. Adults have up to 32, counting four wisdom teeth, which arrive late, arrive partly or do not appear at all.',
+  ),
+
+  // ---- eyes and sight
+  LearnEntry(
+    id: 'eyes-how',
+    category: LearnCategory.eyes,
+    title: 'How an eye makes a picture',
+    body: 'Light passes through the clear cornea and the pupil, and the lens bends it onto the retina at the back of the eye. The retina turns it into signals, and the brain turns the signals into what is seen.',
+  ),
+  LearnEntry(
+    id: 'eyes-screens',
+    category: LearnCategory.eyes,
+    title: 'Why screens can tire the eyes',
+    body: 'People blink less when they look at a screen, so the surface of the eye dries, and the focusing muscles hold one distance for a long time. Many people follow the 20-20-20 habit: every 20 minutes, 20 seconds looking at something about 20 feet (6 metres) away.',
+  ),
+  LearnEntry(
+    id: 'eyes-tears',
+    category: LearnCategory.eyes,
+    title: 'Tears have three parts',
+    body: 'Each blink spreads a film of water, oil and mucus over the eye. The oil comes from tiny glands along the eyelids and slows drying. Eyes can water a lot when that film is thin, because the irritation makes more tears.',
+  ),
+  LearnEntry(
+    id: 'eyes-near-far',
+    category: LearnCategory.eyes,
+    title: 'Short sight and long sight',
+    body: 'In short sight the eye brings light to a point in front of the retina, so far things blur. In long sight the point would fall behind it, so near things blur first. Astigmatism means a curve that is not the same in every direction.',
+  ),
+  LearnEntry(
+    id: 'eyes-forties',
+    category: LearnCategory.eyes,
+    title: 'Why arms seem too short after forty',
+    body: 'The lens in the eye slowly stiffens through life, and from about the forties it finds close focus harder. It happens to nearly everyone, whether or not they have worn glasses before.',
+  ),
+  LearnEntry(
+    id: 'eyes-floaters',
+    category: LearnCategory.eyes,
+    title: 'What floaters are',
+    body: 'Floaters are small specks or threads that drift across the view, often against a bright sky. They are usually tiny clumps in the clear jelly inside the eye. Many appear slowly with age; a sudden shower of them, or flashes of light, is something eye doctors ask to hear about the same day.',
+  ),
+  LearnEntry(
+    id: 'eyes-colour',
+    category: LearnCategory.eyes,
+    title: 'Where eye colour comes from',
+    body: 'Brown, green and blue eyes hold different amounts of the same pigment, melanin. Blue eyes have no blue pigment: they look blue because of the way light scatters, much as the sky does.',
+  ),
+  LearnEntry(
+    id: 'eyes-sunglasses',
+    category: LearnCategory.eyes,
+    title: 'Dark glasses and UV are two things',
+    body: 'How dark a lens looks says nothing about how much ultraviolet light it stops. Labels such as UV400 describe that part. A dark lens without it lets the pupil open wider.',
+  ),
+
+  // ---- hair and scalp
+  LearnEntry(
+    id: 'hair-growth',
+    category: LearnCategory.hair,
+    title: 'Hair grows about a centimetre a month',
+    body: 'Each scalp hair grows for two to seven years, rests for a few months and then falls. The follicle under it begins again, and neighbours are at different stages, so the head is not left bare at once.',
+  ),
+  LearnEntry(
+    id: 'hair-shedding',
+    category: LearnCategory.hair,
+    title: 'Losing hairs every day is ordinary',
+    body: 'Many people shed roughly 50 to 100 scalp hairs a day. On wash days it can look like more, because hairs that were already loose come away together.',
+  ),
+  LearnEntry(
+    id: 'hair-what-it-is',
+    category: LearnCategory.hair,
+    title: 'The hair you see is not living',
+    body: 'The strand is made of keratin, the same family of protein as nails. Only the root under the skin is alive, which is why cutting hair does not hurt and does not change how fast it grows.',
+  ),
+  LearnEntry(
+    id: 'hair-shape',
+    category: LearnCategory.hair,
+    title: 'Why hair is straight, wavy or coiled',
+    body: 'The shape of the follicle shapes the strand: round ones tend to make straight hair, and flatter, curved ones make curls and coils. Oil from the scalp travels down a coil more slowly, so coiled hair often feels drier.',
+  ),
+  LearnEntry(
+    id: 'hair-grey',
+    category: LearnCategory.hair,
+    title: 'Why hair turns grey',
+    body: 'Hair gets its colour from pigment cells in the follicle. As those cells slow down, new hairs grow in with less pigment, then with none. When it begins runs strongly in families.',
+  ),
+  LearnEntry(
+    id: 'hair-scalp-oil',
+    category: LearnCategory.hair,
+    title: 'The scalp makes its own oil',
+    body: 'Glands beside each follicle make sebum, which coats the hair and keeps it supple. How quickly hair looks oily varies with hormones, hair type and age, and so does how often people like to wash it.',
+  ),
+  LearnEntry(
+    id: 'hair-dandruff',
+    category: LearnCategory.hair,
+    title: 'What dandruff is',
+    body: 'Dandruff is flakes of scalp skin shed faster than usual. A yeast that lives on most scalps plays a part in it, along with scalp oil. It is very common and is not a sign of poor washing.',
+  ),
+  LearnEntry(
+    id: 'hair-after-stress',
+    category: LearnCategory.hair,
+    title: 'Shedding can come months after an event',
+    body: 'After a high fever, a birth or a very hard stretch, more hairs than usual can move into rest together. They fall two to three months later, which is why the cause is easy to miss.',
+  ),
+
+  // ---- allergies
+  LearnEntry(
+    id: 'allergy-what',
+    category: LearnCategory.allergies,
+    title: 'What an allergy is',
+    body: 'An allergy is the immune system reacting to something harmless, such as pollen or a food, as if it were a threat. It releases histamine and other substances, which bring the sneezing, itching or swelling.',
+  ),
+  LearnEntry(
+    id: 'allergy-intolerance',
+    category: LearnCategory.allergies,
+    title: 'Allergy and intolerance are different',
+    body: 'A food allergy involves the immune system, and even a trace can matter. An intolerance, such as trouble digesting lactose, comes from digestion, and small amounts are often managed without trouble.',
+  ),
+  LearnEntry(
+    id: 'allergy-pollen',
+    category: LearnCategory.allergies,
+    title: 'Pollen has seasons of its own',
+    body: 'In many temperate places tree pollen comes in spring, grass pollen in early summer and weed pollen in late summer and autumn. The exact months move with the place and the weather of that year.',
+  ),
+  LearnEntry(
+    id: 'allergy-dust',
+    category: LearnCategory.allergies,
+    title: 'It is not the dust itself',
+    body: 'People who react to house dust are mostly reacting to tiny mites that live in it, or to what they leave behind. The mites feed on shed skin and like warm, damp places such as bedding.',
+  ),
+  LearnEntry(
+    id: 'allergy-pets',
+    category: LearnCategory.allergies,
+    title: 'Pet allergy is not about the fur',
+    body: 'The proteins behind a cat or dog allergy are in saliva, skin flakes and urine, and they cling to fur. That is why short-haired and long-haired animals can both set it off.',
+  ),
+  LearnEntry(
+    id: 'allergy-labels',
+    category: LearnCategory.allergies,
+    title: 'Allergens on a food label',
+    body: 'Many countries require packs to name certain common allergens, such as milk, egg, peanut, nuts, wheat, soya, fish and shellfish, often in bold. The list is not the same everywhere, and "may contain" wording is voluntary in many places.',
+  ),
+  LearnEntry(
+    id: 'allergy-contact',
+    category: LearnCategory.allergies,
+    title: 'A rash can turn up days later',
+    body: 'A contact allergy, to nickel or a fragrance for example, often shows one to three days after touching the thing. That delay makes the cause hard to spot.',
+  ),
+  LearnEntry(
+    id: 'allergy-serious',
+    category: LearnCategory.allergies,
+    title: 'When an allergy is an emergency',
+    body: 'A severe reaction, called anaphylaxis, can come on within minutes, with swelling of the face or throat, trouble breathing, or faintness. It is a medical emergency, and people known to be at risk often carry an adrenaline pen.',
+  ),
+
+  // ---- gut and digestion
+  LearnEntry(
+    id: 'gut-journey',
+    category: LearnCategory.gut,
+    title: 'How long food takes',
+    body: 'A meal usually leaves the stomach within about four hours and passes through the small bowel in a few more. The large bowel is the slow part. From end to end, one to three days is common.',
+  ),
+  LearnEntry(
+    id: 'gut-small-bowel',
+    category: LearnCategory.gut,
+    title: 'Most of the work happens in the small bowel',
+    body: 'The small bowel is about six metres long and folded into tiny fingers called villi. Their surface is where most of what food holds passes into the blood.',
+  ),
+  LearnEntry(
+    id: 'gut-microbes',
+    category: LearnCategory.gut,
+    title: 'The microbes that live in the gut',
+    body: 'Trillions of bacteria and other microbes live in the large bowel. They break down fibre the body cannot digest and make small fatty acids that feed the cells of the bowel wall. Each person has a mix of their own.',
+  ),
+  LearnEntry(
+    id: 'gut-fibre-kinds',
+    category: LearnCategory.gut,
+    title: 'Two kinds of fibre',
+    body: 'Soluble fibre, in oats, beans and fruit, takes up water and turns soft. Insoluble fibre, in wholegrains and skins, passes through mostly unchanged and adds bulk. Most plant foods hold some of both.',
+  ),
+  LearnEntry(
+    id: 'gut-gas',
+    category: LearnCategory.gut,
+    title: 'Where gas comes from',
+    body: 'Some is swallowed air, and much of the rest is made by gut microbes working on fibre and some sugars. Passing gas a dozen or more times a day is ordinary.',
+  ),
+  LearnEntry(
+    id: 'gut-probiotic',
+    category: LearnCategory.gut,
+    title: 'Probiotic and prebiotic',
+    body: 'A probiotic is live microbes in a food, as in some yoghurts and other fermented foods. A prebiotic is food for the microbes already there, mostly kinds of fibre, as in onions, garlic and oats.',
+  ),
+  LearnEntry(
+    id: 'gut-brain',
+    category: LearnCategory.gut,
+    title: 'The gut has nerves of its own',
+    body: 'The wall of the gut holds hundreds of millions of nerve cells, and it trades signals with the brain in both directions. That is part of why nerves can be felt in the stomach.',
+  ),
+  LearnEntry(
+    id: 'gut-regular',
+    category: LearnCategory.gut,
+    title: 'There is a wide range of regular',
+    body: 'Anything from three times a day to three times a week is common. A change that lasts for weeks, or blood, is something doctors like to hear about soon.',
+  ),
 ];
 
 /// Clusters of notes that belong together. Each note's "Also see" links are the
@@ -2175,6 +2494,34 @@ const List<List<String>> kLearnLinks = [
   ['ingredient-vitamin-c', 'ingredient-vitamin-e', 'ingredient-niacinamide'],
   ['habit-evening', 'habit-things', 'prod-cleanser'],
   ['sun-humid', 'sun-monsoon', 'sun-dry-air', 'sun-air', 'water-hard'],
+  ['sleep-light', 'sleep-rhythm', 'sleep-cool-room', 'sleep-caffeine'],
+  ['sleep-cycles', 'sleep-naps', 'sleep-age'],
+  ['teeth-enamel', 'teeth-layers', 'teeth-acid', 'teeth-fluoride'],
+  ['teeth-plaque', 'teeth-gums', 'teeth-saliva', 'teeth-acid'],
+  ['eyes-how', 'eyes-near-far', 'eyes-forties'],
+  ['eyes-screens', 'eyes-tears'],
+  ['eyes-sunglasses', 'sun-index', 'sun-bounce'],
+  ['eyes-colour', 'hair-grey', 'skin-melanin'],
+  ['hair-growth', 'hair-shedding', 'hair-after-stress', 'hair-what-it-is'],
+  ['hair-scalp-oil', 'skin-sebum', 'hair-dandruff', 'hair-shape'],
+  ['allergy-what', 'allergy-intolerance', 'allergy-serious'],
+  ['allergy-pollen', 'allergy-dust', 'allergy-pets'],
+  [
+    'allergy-contact',
+    'label-fragrance',
+    'label-patch-test',
+    'label-hypoallergenic',
+  ],
+  ['allergy-labels', 'allergy-serious', 'food-label-order'],
+  ['gut-journey', 'gut-small-bowel', 'gut-regular'],
+  [
+    'gut-microbes',
+    'gut-fibre-kinds',
+    'gut-probiotic',
+    'gut-gas',
+    'nutrient-fibre',
+  ],
+  ['gut-brain', 'stress-talk'],
 ];
 
 /// The notes that go with [id], at most [limit], in the order the clusters
@@ -2292,6 +2639,7 @@ Set<LearnGroup> learnGroupsShown = {
   LearnGroup.skin,
   LearnGroup.everyday,
   LearnGroup.products,
+  LearnGroup.body,
 };
 
 /// Themes an app leaves out of the groups it shows: Learn has no camera, so it

@@ -100,6 +100,11 @@ abstract class JsonStore<T> extends ChangeNotifier {
   T fromJson(Map<String, Object?> json);
   Map<String, Object?> toJson(T value);
 
+  /// The text written to the file. A store with a lot in it may keep the text of
+  /// the parts that have not changed.
+  @protected
+  String encode(T value) => jsonEncode(toJson(value));
+
   late T _data = empty;
   T get data => _data;
 
@@ -148,7 +153,7 @@ abstract class JsonStore<T> extends ChangeNotifier {
       // a write that fails is tried again; it never stops the saves behind it
       for (var attempt = 0; attempt < 3; attempt++) {
         try {
-          await _file.write(jsonEncode(toJson(_data)));
+          await _file.write(encode(_data));
           _setSaveFailed(false);
           return;
         } catch (e) {

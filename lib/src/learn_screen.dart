@@ -74,6 +74,15 @@ bool get _foodOnly => !learnGroupsShown.contains(LearnGroup.skin);
 /// Skin and food both: the whole library (Véda Learn).
 bool get _withFood => !_foodOnly && learnGroupsShown.contains(LearnGroup.food);
 
+/// What an app may add to these pages (Véda Learn does; left null, they are
+/// plain). [learnBodyBuilder] draws an open note's text in the style given,
+/// [learnExtrasBuilder] goes under it, and [learnFrontBuilder] on the front page
+/// under the A to Z and the saved notes.
+Widget Function(BuildContext context, LearnEntry entry, TextStyle style)?
+learnBodyBuilder;
+Widget Function(BuildContext context, LearnEntry entry)? learnExtrasBuilder;
+WidgetBuilder? learnFrontBuilder;
+
 /// Opens [entry]'s theme page with the note already open.
 void openLearnNote(BuildContext context, LearnEntry entry) {
   Navigator.of(context).push(
@@ -138,11 +147,12 @@ class _LearnScreenState extends State<LearnScreen> {
                         'you.'
                   : _withFood
                   ? 'Short, plain notes about skin, products and labels, '
-                        'everyday life and food. They are general notes about '
+                        'everyday life, the rest of the body and food. They are general notes about '
                         'what is commonly known or commonly done, not advice for '
                         'you.'
                   : 'Short, plain notes about skin, your readings, everyday '
-                        'life and the products on your shelf. They are general '
+                        'life, the rest of the body and the products on your '
+                        'shelf. They are general '
                         'notes about what is commonly known or commonly done, '
                         'not advice for you.',
               style: TextStyle(
@@ -219,6 +229,10 @@ class _LearnScreenState extends State<LearnScreen> {
                 },
               ),
             ),
+            if (learnFrontBuilder != null) ...[
+              const SizedBox(height: 10),
+              learnFrontBuilder!(context),
+            ],
             for (final group in LearnGroup.values)
               if (learnGroupsShown.contains(group)) ...[
                 const SizedBox(height: 24),
@@ -690,7 +704,6 @@ class _EntryTileState extends State<_EntryTile> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final e = widget.entry;
-    final related = _open ? learnRelated(e.id) : const <LearnEntry>[];
     return Semantics(
       button: true,
       expanded: _open,
@@ -745,25 +758,7 @@ class _EntryTileState extends State<_EntryTile> {
                           )
                         : const SizedBox.shrink(),
                   ),
-                  ValueListenableBuilder<Set<String>>(
-                    valueListenable: LearnSaved.ids,
-                    builder: (context, saved, _) {
-                      final kept = saved.contains(e.id);
-                      return IconButton(
-                        key: Key('learnSave-${e.id}'),
-                        tooltip: kept ? 'Saved' : 'Keep for later',
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          kept
-                              ? PhosphorIconsFill.bookmarkSimple
-                              : PhosphorIconsThin.bookmarkSimple,
-                          size: 20,
-                          color: kept ? colors.accentText : colors.textMuted,
-                        ),
-                        onPressed: () => LearnSaved.toggle(e.id),
-                      );
-                    },
-                  ),
+                  LearnSaveButton(entry: e),
                   Icon(
                     _open
                         ? PhosphorIconsThin.caretUp
@@ -784,14 +779,26 @@ class _EntryTileState extends State<_EntryTile> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              e.body,
+                            KeyedSubtree(
                               key: Key('learn-body-${e.id}'),
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                height: 1.6,
-                                color: colors.textSecondary,
-                              ),
+                              child:
+                                  learnBodyBuilder?.call(
+                                    context,
+                                    e,
+                                    TextStyle(
+                                      fontSize: 13.5,
+                                      height: 1.6,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ) ??
+                                  Text(
+                                    e.body,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      height: 1.6,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
                             ),
                             if (e.aka.isNotEmpty) ...[
                               const SizedBox(height: 10),
@@ -844,72 +851,9 @@ class _EntryTileState extends State<_EntryTile> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 6),
-                            InkWell(
-                              key: Key('learnShare-${e.id}'),
-                              onTap: () => openLearnShareCard(context, e),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      PhosphorIconsThin.shareNetwork,
-                                      size: 16,
-                                      color: colors.accentText,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Share as a card',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: colors.accentText,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (related.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                'Also see',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: colors.textMuted,
-                                ),
-                              ),
-                              for (final r in related)
-                                InkWell(
-                                  key: Key('learnRelated-${r.id}'),
-                                  onTap: () => openLearnNote(context, r),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 6,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            r.title,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              color: colors.accentText,
-                                            ),
-                                          ),
-                                        ),
-                                        Icon(
-                                          PhosphorIconsThin.caretRight,
-                                          size: 14,
-                                          color: colors.accentText,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                            ],
+                            if (learnExtrasBuilder != null)
+                              learnExtrasBuilder!(context, e),
+                            LearnNoteFoot(entry: e),
                           ],
                         ),
                       )
@@ -919,6 +863,115 @@ class _EntryTileState extends State<_EntryTile> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Keeps a note for later, or lets it go.
+class LearnSaveButton extends StatelessWidget {
+  const LearnSaveButton({super.key, required this.entry});
+
+  final LearnEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final e = entry;
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: LearnSaved.ids,
+      builder: (context, saved, _) {
+        final kept = saved.contains(e.id);
+        return IconButton(
+          key: Key('learnSave-${e.id}'),
+          tooltip: kept ? 'Saved' : 'Keep for later',
+          visualDensity: VisualDensity.compact,
+          icon: Icon(
+            kept
+                ? PhosphorIconsFill.bookmarkSimple
+                : PhosphorIconsThin.bookmarkSimple,
+            size: 20,
+            color: kept ? colors.accentText : colors.textMuted,
+          ),
+          onPressed: () => LearnSaved.toggle(e.id),
+        );
+      },
+    );
+  }
+}
+
+/// Under an open note: sharing it as a card, and the notes related to it.
+class LearnNoteFoot extends StatelessWidget {
+  const LearnNoteFoot({super.key, required this.entry});
+
+  final LearnEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final e = entry;
+    final related = learnRelated(e.id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 6),
+        InkWell(
+          key: Key('learnShare-${e.id}'),
+          onTap: () => openLearnShareCard(context, e),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  PhosphorIconsThin.shareNetwork,
+                  size: 16,
+                  color: colors.accentText,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Share as a card',
+                    style: TextStyle(fontSize: 13, color: colors.accentText),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (related.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Also see',
+            style: TextStyle(fontSize: 11.5, color: colors.textMuted),
+          ),
+          for (final r in related)
+            InkWell(
+              key: Key('learnRelated-${r.id}'),
+              onTap: () => openLearnNote(context, r),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        r.title,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: colors.accentText,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      PhosphorIconsThin.caretRight,
+                      size: 14,
+                      color: colors.accentText,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }
@@ -1210,11 +1263,13 @@ class LearnAboutScreen extends StatelessWidget {
                         'advice for you.'
                   : _withFood
                   ? 'Every note is written in plain words from general, widely '
-                        'known information about skin, everyday life and food. A '
+                        'known information about skin, the rest of the body, '
+                        'everyday life and food. A '
                         'note says what is commonly known or commonly done, and '
                         'none of it is advice for you.'
                   : 'Every note is written in plain words from general, widely '
-                        'known information about skin. A note says what is '
+                        'known information about skin and the rest of the '
+                        'body. A note says what is '
                         'commonly known or commonly done, and none of it is advice '
                         'for you.',
             ),

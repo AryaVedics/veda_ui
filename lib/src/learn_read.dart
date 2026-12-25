@@ -1,7 +1,7 @@
 // Copy of Véda's template (flutter_app/lib/data/learn_read.dart). Keep in step.
 //
-// Kept only on this phone: nothing is sent anywhere, and it is not part of any
-// backup.
+// Kept only on this phone: nothing is sent anywhere. Only Véda Learn puts it in
+// a backup, one the person makes by hand.
 
 import 'package:flutter/foundation.dart';
 
@@ -50,6 +50,17 @@ class LearnRead {
     try {
       await _kept.forget();
     } catch (_) {}
+  }
+
+  /// Puts back what a backup held, in its order, in place of what is here.
+  static Future<void> restore(Iterable<String> kept) async {
+    _loaded = true;
+    ids.value = {...kept};
+    try {
+      await _kept.save(ids.value);
+    } catch (_) {
+      // kept for this run
+    }
   }
 
   /// For tests: back to nothing saved and not yet loaded.
