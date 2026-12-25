@@ -95,7 +95,12 @@ class RestoreInbox {
       }
       final json = m['json'] as String;
       // Make sure it is whole before anything is replaced.
-      jsonDecode(json);
+      try {
+        jsonDecode(json);
+      } catch (_) {
+        await _giveUp(pending);
+        return null;
+      }
       // Keep what is here now, so the restore can be undone. Data that could
       // not be read has no copy to keep, and must not stop the restore.
       String? before;
@@ -104,8 +109,10 @@ class RestoreInbox {
       } on DataUnreadable {
         before = null;
       }
+      // It takes the place of an earlier copy only once the restore has worked.
+      final copy = File('${dir.path}/$_undoName.new');
       if (before != null) {
-        await File('${dir.path}/$_undoName').writeAsString(
+        await copy.writeAsString(
           jsonEncode({
             'format': _format,
             'app': target.appKey,
@@ -115,8 +122,16 @@ class RestoreInbox {
           flush: true,
         );
       }
-      await target.restoreJson(json);
+      try {
+        await target.restoreJson(json);
+      } catch (_) {
+        // Not in this app's shape: it would fail the same way every time.
+        if (before != null) await copy.delete();
+        await _giveUp(pending);
+        return null;
+      }
       await pending.delete();
+      if (before != null) await copy.rename('${dir.path}/$_undoName');
       final made = DateTime.tryParse('${m['backupMade'] ?? ''}');
       vedaMessengerKey.currentState?.showSnackBar(
         SnackBar(
@@ -135,6 +150,19 @@ class RestoreInbox {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Drops a restore that cannot be used, and says so.
+  static Future<void> _giveUp(File pending) async {
+    await pending.delete();
+    vedaMessengerKey.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'The restore from Véda did not work, so this app keeps what it had. '
+          'You can try again from Véda.',
+        ),
+      ),
+    );
   }
 
   /// When the copy from before the last restore was made, or null if there is
@@ -162,7 +190,7 @@ class RestoreInbox {
   static Future<void> clearUndo() async {
     try {
       final dir = await _dir();
-      for (final name in [_undoName, _pendingName]) {
+      for (final name in [_undoName, '$_undoName.new', _pendingName]) {
         final f = File('${dir.path}/$name');
         if (await f.exists()) await f.delete();
       }

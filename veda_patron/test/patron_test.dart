@@ -130,7 +130,52 @@ class FakeServer implements PatronIdServer {
   }
 }
 
+class _NoSignIn implements PatronSignIn {
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      i.memberName == #signOut ? Future<void>.value() : super.noSuchMethod(i);
+}
+
 void main() {
+  group('a membership that has ended', () {
+    // what this app told the others, as the phone keeps it
+    bool? flag;
+    PatronService service(FakeStore store) => PatronService(
+      appKey: 'today',
+      store: store,
+      signIn: _NoSignIn(),
+      readLink: () async => flag ?? false,
+      publish: ({required bool active, DateTime? until}) async => flag = active,
+    );
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({
+        'patron_identity': jsonEncode(
+          const PatronIdentity(PatronProvider.google, 'me').toJson(),
+        ),
+      });
+    });
+
+    test('is over at the next launch, not when the period would end', () async {
+      flag = true; // left from before the refund
+      final p = service(FakeStore());
+      await p.ready();
+      expect(flag, isFalse);
+      expect(p.isPatron.value, isFalse);
+    });
+
+    test('signing out ends it at once', () async {
+      flag = false;
+      final p = service(FakeStore()..members.add('me'));
+      await p.ready();
+      expect(p.isPatron.value, isTrue);
+      expect(flag, isTrue);
+      await p.signOut();
+      expect(flag, isFalse);
+      expect(p.isPatron.value, isFalse);
+    });
+  });
+
   singleEntitlementTests();
   routineEntitlementTests();
   coreEntitlementTests();
@@ -345,39 +390,46 @@ void main() {
       return s;
     }
 
-    testWidgets('an app sold on its own uses the shared wording and Skin tab line', (
-      t,
-    ) async {
-      t.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      t.view.physicalSize = const Size(420, 2200);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      final s = service(FakeStore(singleOffer: true), FakeSignIn('acct-1'));
-      await t.runAsync(s.ready);
-      await t.pumpWidget(
-        MaterialApp(
-          theme: vedaTheme(AppColors.nightfall),
-          home: PatronScreen(
-            service: s,
-            single: SinglePitch.app(
-              appName: 'Véda Allergy',
-              shortName: 'Allergy',
-              skinTab: true,
+    testWidgets(
+      'an app sold on its own uses the shared wording and Skin tab line',
+      (t) async {
+        t.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        t.view.physicalSize = const Size(420, 2200);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final s = service(FakeStore(singleOffer: true), FakeSignIn('acct-1'));
+        await t.runAsync(s.ready);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: vedaTheme(AppColors.nightfall),
+            home: PatronScreen(
+              service: s,
+              single: SinglePitch.app(
+                appName: 'Véda Allergy',
+                shortName: 'Allergy',
+                skinTab: true,
+              ),
             ),
           ),
-        ),
-      );
-      await t.pumpAndSettle();
-      expect(find.text('Véda Allergy'), findsWidgets);
-      expect(find.textContaining('opens the Skin tab'), findsOneWidget);
-      expect(find.text('Your Véda skin, beside what you track'), findsOneWidget);
-      expect(find.text('No ads, and the Skin tab, in Véda Allergy'), findsOneWidget);
-      expect(find.text('I already have a membership'), findsOneWidget);
-      expect(find.textContaining('Plus'), findsNothing);
-      expect(find.textContaining('Patron'), findsNothing);
-    });
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Véda Allergy'), findsWidgets);
+        expect(find.textContaining('opens the Skin tab'), findsOneWidget);
+        expect(
+          find.text('Your Véda skin, beside what you track'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('No ads, and the Skin tab, in Véda Allergy'),
+          findsOneWidget,
+        );
+        expect(find.text('I already have a membership'), findsOneWidget);
+        expect(find.textContaining('Plus'), findsNothing);
+        expect(find.textContaining('Patron'), findsNothing);
+      },
+    );
 
     testWidgets('an app with no Skin tab leaves that line out', (t) async {
       t.platformDispatcher.accessibilityFeaturesTestValue =
@@ -393,7 +445,10 @@ void main() {
           theme: vedaTheme(AppColors.nightfall),
           home: PatronScreen(
             service: s,
-            single: SinglePitch.app(appName: 'Véda Garden', shortName: 'Garden'),
+            single: SinglePitch.app(
+              appName: 'Véda Garden',
+              shortName: 'Garden',
+            ),
           ),
         ),
       );
@@ -402,7 +457,9 @@ void main() {
       expect(find.text('No ads in Véda Garden'), findsOneWidget);
     });
 
-    testWidgets('a single-app screen is about that app, never Patron', (t) async {
+    testWidgets('a single-app screen is about that app, never Patron', (
+      t,
+    ) async {
       t.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -420,7 +477,11 @@ void main() {
               name: 'Véda Routine',
               intro: 'Routine is free to use.',
               perks: [
-                (icon: PhosphorIconsThin.prohibit, title: 'No ads', body: 'Calm.'),
+                (
+                  icon: PhosphorIconsThin.prohibit,
+                  title: 'No ads',
+                  body: 'Calm.',
+                ),
               ],
               ownPlanName: 'Routine',
               ownPlanNote: 'No ads in Véda Routine',
@@ -444,7 +505,9 @@ void main() {
       );
       // the app's own plan comes first and starts selected
       expect(find.textContaining(r'Subscribe · $4.99 / month'), findsOneWidget);
-      final own = t.getTopLeft(find.byKey(const ValueKey('plan-$kSinglePackageId')));
+      final own = t.getTopLeft(
+        find.byKey(const ValueKey('plan-$kSinglePackageId')),
+      );
       final monthly = t.getTopLeft(
         find.byKey(const ValueKey('plan-$kConstellationMonthlyPackageId')),
       );

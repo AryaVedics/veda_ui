@@ -27,7 +27,18 @@ class AdsService {
 
   /// Runs the consent step once, then starts the SDK. True when ads may be
   /// requested; false when the person's choice (or an error) says they may not.
-  Future<bool> ensureReady() => _ready ??= _start();
+  ///
+  /// Only a "yes" is kept: a "no" can be nothing but a phone that was offline,
+  /// so the next one to ask (the banner tries again later) starts over.
+  Future<bool> ensureReady() =>
+      _ready ??= (startForTest ?? _start)().then((ok) {
+        if (!ok) _ready = null;
+        return ok;
+      });
+
+  /// For tests: stands in for the consent step and the SDK.
+  @visibleForTesting
+  Future<bool> Function()? startForTest;
 
   Future<bool> _start() async {
     try {

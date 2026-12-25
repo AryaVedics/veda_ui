@@ -17,7 +17,27 @@ void main() {
     );
     expect(holidayOn(DateTime(2026, 5, 10), countryCode: 'IN'), isNull);
     // Thanksgiving: fourth Thursday in November, 2026 is November 26.
-    expect(holidayOn(DateTime(2026, 11, 26)), Holiday.thanksgiving);
+    expect(
+      holidayOn(DateTime(2026, 11, 26), countryCode: 'US'),
+      Holiday.thanksgiving,
+    );
+    expect(
+      holidayOn(DateTime(2026, 10, 12), countryCode: 'CA'),
+      Holiday.thanksgiving,
+    );
+    for (final c in ['IN', 'GB', 'CA', null]) {
+      expect(holidayOn(DateTime(2026, 11, 26), countryCode: c), isNull);
+    }
+    // the UK keeps Mothering Sunday, in Lent
+    expect(
+      holidayOn(DateTime(2026, 3, 15), countryCode: 'GB'),
+      Holiday.mothersDay,
+    );
+    expect(
+      holidayOn(DateTime(2027, 3, 7), countryCode: 'GB'),
+      Holiday.mothersDay,
+    );
+    expect(holidayOn(DateTime(2026, 5, 10), countryCode: 'GB'), isNull);
   });
 
   test('universal and fixed holidays', () {

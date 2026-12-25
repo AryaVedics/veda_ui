@@ -11,6 +11,7 @@
 //   (PatronLink), and one found there counts here too, so a Patron who never
 //   signed in here still loses the ads.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -99,7 +100,9 @@ class PatronService with WidgetsBindingObserver {
       try {
         await _store.start(_ownChanged);
         final id = identity.value;
-        if (id != null) _ownChanged(await _store.logIn(id.customerId));
+        if (id != null) {
+          await _ownChanged(await _store.logIn(id.customerId), checked: true);
+        }
       } catch (e) {
         debugPrint('Patron did not start: $e');
       }
@@ -107,11 +110,16 @@ class PatronService with WidgetsBindingObserver {
     await _readOthers();
   }
 
-  void _ownChanged(PatronStatus s) {
+  /// [checked]: the store has just answered for this person's own sign-in. A
+  /// "no" is then always told to the other apps, so a flag this app left
+  /// before a refund does not go on counting as proof, here or there.
+  Future<void> _ownChanged(PatronStatus s, {bool checked = false}) async {
     final was = _own;
     _own = s.active;
     _update();
-    if (was != _own || s.active) _publish(active: s.active, until: s.until);
+    if (!checked && !was && !s.active) return;
+    await _publish(active: s.active, until: s.until);
+    if (!s.active) await _readOthers();
   }
 
   Future<void> _readOthers() async {
@@ -145,7 +153,7 @@ class PatronService with WidgetsBindingObserver {
         jsonEncode(id.toJson()),
       );
     } catch (_) {}
-    _ownChanged(status);
+    unawaited(_ownChanged(status, checked: true));
     return status.active;
   }
 
@@ -158,7 +166,7 @@ class PatronService with WidgetsBindingObserver {
       throw StateError('Sign in before buying Patron');
     }
     final status = await _store.buy(package);
-    _ownChanged(status);
+    unawaited(_ownChanged(status, checked: true));
     return status.active;
   }
 
@@ -169,7 +177,7 @@ class PatronService with WidgetsBindingObserver {
       throw StateError('Sign in before restoring Patron');
     }
     final status = await _store.restore();
-    _ownChanged(status);
+    unawaited(_ownChanged(status, checked: true));
     return status.active;
   }
 
@@ -186,5 +194,7 @@ class PatronService with WidgetsBindingObserver {
     _own = false;
     _update();
     await _publish(active: false);
+    // this app's own flag may be what was read before; look again without it
+    await _readOthers();
   }
 }

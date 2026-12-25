@@ -4,12 +4,13 @@
 // backup.
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'kept_list.dart';
 
 class LearnSaved {
   LearnSaved._();
 
-  static const _key = 'learn_saved';
+  static final _kept = KeptList('learn_saved');
 
   /// The ids of the saved notes. A listener hears when a note is saved or let go.
   static final ValueNotifier<Set<String>> ids = ValueNotifier(<String>{});
@@ -21,9 +22,7 @@ class LearnSaved {
     if (_loaded) return;
     _loaded = true;
     try {
-      final saved =
-          (await SharedPreferences.getInstance()).getStringList(_key) ??
-          const <String>[];
+      final saved = await _kept.load();
       ids.value = {...saved, ...ids.value};
     } catch (_) {
       // none kept, as if new
@@ -36,13 +35,18 @@ class LearnSaved {
     if (!next.remove(id)) next.add(id);
     ids.value = next;
     try {
-      await (await SharedPreferences.getInstance()).setStringList(
-        _key,
-        next.toList(),
-      );
+      await _kept.save(next);
     } catch (_) {
       // kept for this run
     }
+  }
+
+  /// Lets every note go, here and on the phone.
+  static Future<void> forget() async {
+    ids.value = <String>{};
+    try {
+      await _kept.forget();
+    } catch (_) {}
   }
 
   /// For tests: back to nothing saved and not yet loaded.

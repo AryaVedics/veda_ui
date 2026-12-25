@@ -141,7 +141,28 @@ class _NoticeCarouselState extends State<NoticeCarousel> {
     }
   }
 
+  /// Shows [next], staying on the message the person has swiped to (or, when
+  /// that one has gone, on the one that takes its place). Someone who has not
+  /// swiped sees whatever comes first now. The track and the page always agree.
+  void _show(List<NoticeMessage> next) {
+    final now = _shown;
+    final id = now != null && _page < now.length ? now[_page].id : null;
+    var at = _page == 0 ? 0 : next.indexWhere((m) => m.id == id);
+    if (at < 0) at = next.isEmpty ? 0 : _page.clamp(0, next.length - 1);
+    setState(() {
+      _shown = next;
+      _page = at;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      if (_controller.page?.round() != _page) _controller.jumpToPage(_page);
+    });
+  }
+
+  int _loads = 0;
+
   Future<void> _load() async {
+    final mine = ++_loads;
     final shown = await visibleNotices(
       widget.appKey,
       widget.messages,
@@ -151,11 +172,8 @@ class _NoticeCarouselState extends State<NoticeCarousel> {
     try {
       due = await widget.backup?.reminderDue() ?? false;
     } catch (_) {}
-    if (!mounted) return;
-    setState(() {
-      _shown = [if (due) _backupNotice, ...shown];
-      _page = 0;
-    });
+    if (!mounted || mine != _loads) return;
+    _show([if (due) _backupNotice, ...shown]);
   }
 
   /// The monthly backup reminder, as a message of the box rather than a card.
@@ -170,13 +188,10 @@ class _NoticeCarouselState extends State<NoticeCarousel> {
     },
   );
 
-  void _removeShown(String id) => setState(() {
-    _shown = [
-      for (final s in _shown ?? const <NoticeMessage>[])
-        if (s.id != id) s,
-    ];
-    _page = 0;
-  });
+  void _removeShown(String id) => _show([
+    for (final s in _shown ?? const <NoticeMessage>[])
+      if (s.id != id) s,
+  ]);
 
   Future<void> _dismiss(NoticeMessage m) async {
     if (m.id == 'backup') {
@@ -186,14 +201,7 @@ class _NoticeCarouselState extends State<NoticeCarousel> {
       return;
     }
     await dismissNotice(widget.appKey, m);
-    if (!mounted) return;
-    setState(() {
-      _shown = [
-        for (final s in _shown ?? const <NoticeMessage>[])
-          if (s.id != m.id) s,
-      ];
-      _page = 0;
-    });
+    if (mounted) _removeShown(m.id);
   }
 
   @override

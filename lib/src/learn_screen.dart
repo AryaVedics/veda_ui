@@ -40,7 +40,7 @@ const String _foodTopNote =
     'ingredient mentioned here. These notes are for education only and are '
     'not medical or nutrition advice.';
 
-String get _topNote => _foodOnly ? _foodTopNote : kLearnTopNote;
+String get _topNote => _foodOnly || _withFood ? _foodTopNote : kLearnTopNote;
 
 const String _skinDisclaimer =
     'This is general information, not medical advice. If something changes '
@@ -52,7 +52,17 @@ const String _foodDisclaimer =
     'right for one person to eat is a conversation for a doctor or a '
     'dietitian, not a note in this app.';
 
-String get _disclaimer => _foodOnly ? _foodDisclaimer : _skinDisclaimer;
+const String _wholeDisclaimer =
+    'This is general information, not medical or nutrition advice. If something '
+    'changes suddenly or concerns you, or you wonder what is right for you to '
+    'eat, that is a conversation for a doctor or a dietitian, not a note in '
+    'this app.';
+
+String get _disclaimer => _foodOnly
+    ? _foodDisclaimer
+    : _withFood
+    ? _wholeDisclaimer
+    : _skinDisclaimer;
 
 /// The three games about products and labels are for the skin apps; a food
 /// app has the quiz alone.
@@ -60,6 +70,9 @@ bool get _skinPractice => learnGroupsShown.contains(LearnGroup.products);
 
 /// Wording that names the subject: skin, or food.
 bool get _foodOnly => !learnGroupsShown.contains(LearnGroup.skin);
+
+/// Skin and food both: the whole library (Véda Learn).
+bool get _withFood => !_foodOnly && learnGroupsShown.contains(LearnGroup.food);
 
 /// Opens [entry]'s theme page with the note already open.
 void openLearnNote(BuildContext context, LearnEntry entry) {
@@ -121,6 +134,11 @@ class _LearnScreenState extends State<LearnScreen> {
               _foodOnly
                   ? 'Short, plain notes about food labels, portions, cooking '
                         'words and everyday spices. They are general notes about '
+                        'what is commonly known or commonly done, not advice for '
+                        'you.'
+                  : _withFood
+                  ? 'Short, plain notes about skin, products and labels, '
+                        'everyday life and food. They are general notes about '
                         'what is commonly known or commonly done, not advice for '
                         'you.'
                   : 'Short, plain notes about skin, your readings, everyday '
@@ -187,15 +205,18 @@ class _LearnScreenState extends State<LearnScreen> {
               ),
               right: ValueListenableBuilder<Set<String>>(
                 valueListenable: LearnSaved.ids,
-                builder: (context, saved, _) => _Tile(
-                  key: const Key('learnSaved'),
-                  icon: PhosphorIconsThin.bookmarkSimple,
-                  title: 'Saved',
-                  blurb: saved.isEmpty
-                      ? 'Notes you keep for later.'
-                      : '${saved.length} kept for later.',
-                  onTap: () => _push(context, const LearnSavedScreen()),
-                ),
+                builder: (context, kept, _) {
+                  final saved = learnSavedShown(kept);
+                  return _Tile(
+                    key: const Key('learnSaved'),
+                    icon: PhosphorIconsThin.bookmarkSimple,
+                    title: 'Saved',
+                    blurb: saved.isEmpty
+                        ? 'Notes you keep for later.'
+                        : '${saved.length} kept for later.',
+                    onTap: () => _push(context, const LearnSavedScreen()),
+                  );
+                },
               ),
             ),
             for (final group in LearnGroup.values)
@@ -208,7 +229,7 @@ class _LearnScreenState extends State<LearnScreen> {
                 const SizedBox(height: 10),
                 _ThemeGrid(
                   themes: [
-                    for (final c in LearnCategory.values)
+                    for (final c in learnCategoriesShown())
                       if (c.group == group) c,
                   ],
                 ),
@@ -583,6 +604,8 @@ class _NoteList extends StatelessWidget {
           for (final (i, entry) in entries.indexed) ...[
             if (i > 0) Divider(height: 1, color: colors.divider),
             _EntryTile(
+              // its own note's state, not that of whatever stood here before
+              key: ValueKey(entry.id),
               entry: entry,
               startOpen: entry.id == openId,
               showTheme: showTheme,
@@ -625,6 +648,7 @@ class LearnButton extends StatelessWidget {
 
 class _EntryTile extends StatefulWidget {
   const _EntryTile({
+    super.key,
     required this.entry,
     required this.startOpen,
     this.showTheme = false,
@@ -1072,6 +1096,12 @@ class LearnGlossaryScreen extends StatelessWidget {
   }
 }
 
+/// The kept notes this app shows, in the order written.
+List<LearnEntry> learnSavedShown(Set<String> kept) => [
+  for (final e in kLearnEntries)
+    if (kept.contains(e.id) && !learnThemesHidden.contains(e.category)) e,
+];
+
 /// The notes kept for later.
 class LearnSavedScreen extends StatelessWidget {
   const LearnSavedScreen({super.key});
@@ -1095,10 +1125,7 @@ class LearnSavedScreen extends StatelessWidget {
         child: ValueListenableBuilder<Set<String>>(
           valueListenable: LearnSaved.ids,
           builder: (context, saved, _) {
-            final entries = [
-              for (final e in kLearnEntries)
-                if (saved.contains(e.id)) e,
-            ];
+            final entries = learnSavedShown(saved);
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
               children: [
@@ -1181,6 +1208,11 @@ class LearnAboutScreen extends StatelessWidget {
                         'known information about food and labels. A note says what '
                         'is commonly known or commonly done, and none of it is '
                         'advice for you.'
+                  : _withFood
+                  ? 'Every note is written in plain words from general, widely '
+                        'known information about skin, everyday life and food. A '
+                        'note says what is commonly known or commonly done, and '
+                        'none of it is advice for you.'
                   : 'Every note is written in plain words from general, widely '
                         'known information about skin. A note says what is '
                         'commonly known or commonly done, and none of it is advice '

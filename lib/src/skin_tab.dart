@@ -277,7 +277,10 @@ class SkinTabScreen extends StatelessWidget {
                         }(),
                     ],
                   ),
-                  const ChartCaveat('A reading, not a diagnosis.'),
+                  const ChartCaveat(
+                    'A reading, not a diagnosis.',
+                    difference: false,
+                  ),
                 ],
               ),
             ),
@@ -429,7 +432,10 @@ class _Latest extends StatelessWidget {
                 ),
               ),
             ),
-            const ChartCaveat('Taken from your latest Véda reading.'),
+            const ChartCaveat(
+              'Taken from your latest Véda reading.',
+              difference: false,
+            ),
           ],
         ),
       ),
@@ -438,6 +444,15 @@ class _Latest extends StatelessWidget {
 }
 
 /// Without any Véda readings here yet: a ghost of the chart and what to do.
+/// Whether Véda is on this phone: what the phone says, or, where it cannot be
+/// asked, what reading Véda's feed came back with.
+bool _vedaHere(LinkBridge bridge) {
+  final status = bridge.readOf(LinkApp.skin).status;
+  if (status == LinkStatus.connected) return true;
+  return bridge.isInstalled(LinkApp.skin) ??
+      (status != LinkStatus.notInstalled && status != LinkStatus.unknown);
+}
+
 class _Invite extends StatelessWidget {
   const _Invite({required this.bridge, this.included = false});
 
@@ -453,9 +468,8 @@ class _Invite extends StatelessWidget {
       listenable: bridge,
       builder: (context, _) {
         final status = bridge.readOf(LinkApp.skin).status;
-        final installed =
-            status != LinkStatus.notInstalled && status != LinkStatus.unknown;
-        final unlinked = status == LinkStatus.unlinked;
+        final installed = _vedaHere(bridge);
+        final unlinked = installed && status == LinkStatus.unlinked;
         return CardBox(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(
@@ -475,12 +489,14 @@ class _Invite extends StatelessWidget {
                     ? 'You have unlinked Véda from this app. Switch it back on in '
                           'Profile, under "My other Véda apps", and your Skin Score '
                           'and measurements appear here.'
+                    : status == LinkStatus.connected
+                    ? 'Connected to Véda. Your Skin Score and measurements '
+                          'appear here after your next reading there.'
                     : installed
-                    ? 'Véda is on this phone. In Véda, turn on "Let my other '
-                          'Véda apps use my readings", and switch on "Use '
-                          'entries from my other Véda apps" in Profile here. '
-                          'Your Skin Score and measurements appear beside '
-                          'what you track.'
+                    ? 'Véda is on this phone. Turn on "Connect all my Véda '
+                          'apps" in Profile here, and in Profile in Véda '
+                          'too. Your Skin Score and measurements then appear '
+                          'beside what you track.'
                     : 'Véda is our skin app. It reads your skin from a quick '
                           'photo, and its results show up here, beside what '
                           'you track. Nothing leaves your phone.'
@@ -533,9 +549,7 @@ class _Locked extends StatelessWidget {
     return ListenableBuilder(
       listenable: bridge,
       builder: (context, _) {
-        final status = bridge.readOf(LinkApp.skin).status;
-        final installed =
-            status != LinkStatus.notInstalled && status != LinkStatus.unknown;
+        final installed = _vedaHere(bridge);
         return CardBox(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(

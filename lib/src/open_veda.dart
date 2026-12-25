@@ -2,10 +2,14 @@
 // phone, otherwise its store page (where Véda is the one place to get skin
 // results, so an app without it simply invites the person to get it).
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const String kVedaPackage = 'com.aryavedics.skin';
+
+/// Véda's page on the App Store: where an iPhone is sent, never Google Play.
+const String kVedaAppStoreUrl = 'https://apps.apple.com/app/id6818287498';
 
 const _channel = MethodChannel('com.aryavedics.veda_ui/link');
 
@@ -18,7 +22,14 @@ Future<void> openVeda() async {
       return;
     }
   } catch (_) {
-    // Not Android, or the call failed: fall through to the store page.
+    // The call failed: fall through to the store page.
+  }
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    await launchUrl(
+      Uri.parse(kVedaAppStoreUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    return;
   }
   final store = Uri.parse('market://details?id=$kVedaPackage');
   if (await canLaunchUrl(store)) {

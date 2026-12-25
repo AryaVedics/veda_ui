@@ -20,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'json_store.dart' show deleteOldSharedFiles;
 import 'restore_inbox.dart';
 import 'veda_link.dart';
 
@@ -274,6 +275,28 @@ class LinkBridge extends ChangeNotifier {
   LinkRead readOf(LinkApp app) =>
       _others[app] ?? const LinkRead(LinkStatus.unknown);
 
+  Set<LinkApp>? _installed;
+
+  /// Whether [app] is on this phone, linked or not; null when the phone has not
+  /// said.
+  bool? isInstalled(LinkApp app) => _installed?.contains(app);
+
+  Future<void> _lookInstalled() async {
+    try {
+      final found = await _channel.invokeListMethod<String>('installed', {
+        'packages': [for (final a in others) a.package],
+      });
+      if (found == null) return;
+      _installed = {
+        for (final a in others)
+          if (found.contains(a.package)) a,
+      };
+      notifyListeners();
+    } catch (_) {
+      // No plugin here: what was known before stands.
+    }
+  }
+
   /// The feed of [app], if it is connected right now.
   LinkFeed? feedOf(LinkApp app) => readOf(app).feed;
 
@@ -427,12 +450,15 @@ class LinkBridge extends ChangeNotifier {
     }
   }
 
-  /// Ask every other family app for its feed. Does nothing if reading is off.
+  /// Looks which family apps are on this phone and, if reading is on, asks
+  /// each for its feed.
   Future<void> refresh() async {
-    if (!_use) return;
+    final looking = _lookInstalled();
+    if (!_use) return looking;
     // All at once, each result shown as soon as it arrives: waking another
     // app can take a moment, and one slow app must not hold up the rest.
     await Future.wait([
+      looking,
       for (final app in others)
         (_unlinked.contains(app)
                 ? Future.value(const LinkRead(LinkStatus.unlinked))
@@ -526,6 +552,7 @@ class _LinkRefresherState extends State<LinkRefresher>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.bridge.addListener(_takeReadings);
+    unawaited(deleteOldSharedFiles());
     _go();
   }
 

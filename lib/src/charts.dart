@@ -20,7 +20,11 @@ import 'chart_carousel.dart';
 
 /// "A difference, not proof of a cause."
 class ChartCaveat extends StatelessWidget {
-  const ChartCaveat(this.extra, {super.key});
+  const ChartCaveat(this.extra, {super.key, this.difference = true});
+
+  /// Whether the chart compares things. A plain reading has no difference to
+  /// explain, so it says only [extra].
+  final bool difference;
 
   /// What the figures rest on, e.g. "Days with both a Véda reading and a check-in."
   final String extra;
@@ -29,7 +33,7 @@ class ChartCaveat extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
     child: Text(
-      '$extra A difference, not proof of a cause.',
+      difference ? '$extra A difference, not proof of a cause.' : extra,
       style: TextStyle(
         fontSize: 11.5,
         height: 1.4,

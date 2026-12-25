@@ -64,6 +64,9 @@ class _LinkSectionState extends State<LinkSection> {
 
   bool _installed(LinkApp app) {
     final st = bridge.readOf(app).status;
+    // an app that is not linked is not asked for anything, so only the phone
+    // knows whether it is there
+    if (st == LinkStatus.unlinked) return bridge.isInstalled(app) ?? true;
     return st != LinkStatus.notInstalled &&
         st != LinkStatus.unknown &&
         st != LinkStatus.notRead;
@@ -81,7 +84,9 @@ class _LinkSectionState extends State<LinkSection> {
   }
 
   String _words(LinkApp app, LinkRead r) {
-    if (!bridge.isLinked(app)) return 'not linked';
+    if (!bridge.isLinked(app)) {
+      return bridge.isInstalled(app) == false ? 'not installed' : 'not linked';
+    }
     switch (r.status) {
       case LinkStatus.connected:
         final ago = DateTime.now().difference(r.feed!.updatedAt);
@@ -170,8 +175,8 @@ class _LinkSectionState extends State<LinkSection> {
                     'you open this app.'
               : 'Connected. Your readings appear here after your next scan in '
                     'Véda.')
-        : '${widget.why ?? ''} In Véda: Profile, "Let my other Véda apps use '
-              'my readings". Only dates and scores, kept on this phone.';
+        : '${widget.why ?? ''} In Véda: Profile, "Connect all my Véda '
+              'apps". Only dates and scores, kept on this phone.';
     return Column(
       children: [
         Padding(

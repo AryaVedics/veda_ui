@@ -182,10 +182,18 @@ Holiday? holidayOn(DateTime localDay, {String? countryCode}) {
 
   // Western holidays (regional)
   if (countryCode == 'US' || countryCode == 'CA' || countryCode == 'GB') {
-    if (on(_nthWeekday(y, 5, DateTime.sunday, 2))) return Holiday.mothersDay;
+    // Mothering Sunday in the UK: three weeks before Easter
+    final easter = easterSunday(y);
+    final mothers = countryCode == 'GB'
+        ? DateTime(y, easter.month, easter.day - 21)
+        : _nthWeekday(y, 5, DateTime.sunday, 2);
+    if (on(mothers)) return Holiday.mothersDay;
     if (on(_nthWeekday(y, 6, DateTime.sunday, 3))) return Holiday.fathersDay;
   }
-  if (on(_nthWeekday(y, 11, DateTime.thursday, 4))) return Holiday.thanksgiving;
+  if (countryCode == 'US' && on(_nthWeekday(y, 11, DateTime.thursday, 4)) ||
+      countryCode == 'CA' && on(_nthWeekday(y, 10, DateTime.monday, 2))) {
+    return Holiday.thanksgiving;
+  }
   if (m == 12 && d == 25) return Holiday.christmas;
 
   return null;

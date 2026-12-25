@@ -403,7 +403,6 @@ const List<LearnEntry> kLearnEntries = [
     why:
         'Makers add it as a light oil that gives a soft, non-greasy '
         'feel and helps keep moisture in.',
-    aka: ['Squalene'],
   ),
   LearnEntry(
     id: 'ingredient-petrolatum',
@@ -496,9 +495,9 @@ const List<LearnEntry> kLearnEntries = [
     category: LearnCategory.sleep,
     title: 'One rough night is just one data point',
     body:
-        'A single short night rarely shows for long. If a reading dips after a '
-        'poor night, that is a normal thing to see, and the trend over weeks '
-        'is the better guide.',
+        'A single short night rarely shows for long. If skin looks tired '
+        'after a poor night, that is a normal thing to see, and how it looks '
+        'over weeks is the better guide.',
   ),
 
   // ---- sun and weather
@@ -568,8 +567,8 @@ const List<LearnEntry> kLearnEntries = [
     title: 'Warm, humid days change how skin looks',
     body:
         'Heat and humidity make skin oilier and sweatier for many people. That '
-        'can change how texture and shine read in a photo, and it is one reason '
-        'readings move with the seasons.',
+        'can change how texture and shine look, and it is one reason skin '
+        'seems different from season to season.',
   ),
 
   // ---- water and food
@@ -689,8 +688,8 @@ const List<LearnEntry> kLearnEntries = [
     title: 'Skin has three main layers',
     body:
         'The outer layer is the epidermis, the middle layer is the '
-        'dermis, and below them sits a layer of fat. Most of what a '
-        'camera picks up is the epidermis and what shows through it.',
+        'dermis, and below them sits a layer of fat. Most of what '
+        'we see is the epidermis and what shows through it.',
   ),
   LearnEntry(
     id: 'skin-renewal',
@@ -989,7 +988,7 @@ const List<LearnEntry> kLearnEntries = [
     body:
         'Skin takes a little while to settle into a new season. Many '
         'people notice it feeling different for a week or two as the '
-        'weather changes, and readings can move a little with it.',
+        'weather changes.',
   ),
   LearnEntry(
     id: 'sun-air',
@@ -1034,8 +1033,8 @@ const List<LearnEntry> kLearnEntries = [
     title: 'A flushed face after exercise is normal',
     body:
         'Blood vessels near the skin widen as the body warms up, so '
-        'faces often look redder for a while after a workout. A reading '
-        'taken right after exercise may show more redness than usual.',
+        'faces often look redder for a while after a workout. It '
+        'usually settles as the body cools down.',
   ),
   LearnEntry(
     id: 'move-things',
@@ -1052,8 +1051,8 @@ const List<LearnEntry> kLearnEntries = [
     title: 'Time outdoors adds up',
     body:
         'A walk or a run outdoors adds sun and weather to the day as '
-        'well as the exercise, which is one reason some people see their '
-        'readings shift on active days.',
+        'well as the exercise, which is one reason skin can look '
+        'different on active days.',
   ),
   LearnEntry(
     id: 'prod-cleanser',
@@ -2022,9 +2021,9 @@ const List<LearnEntry> kLearnEntries = [
     body:
         'Long days in heavy makeup, hot lights and late nights are '
         'common at weddings and festivals. Skin can look and feel '
-        'different the next day, and a reading then may describe the '
-        'occasion as much as the skin. Readings taken a few days later '
-        'often settle back to the usual range.',
+        'different the next day, and that may say more about the '
+        'occasion than about the skin. It often settles over the next '
+        'few days.',
   ),
   LearnEntry(
     id: 'sun-flight-air',
@@ -2188,7 +2187,7 @@ List<LearnEntry> learnRelated(String id, {int limit = 4}) {
     for (final other in cluster) {
       if (!seen.add(other)) continue;
       final e = learnEntry(other);
-      if (e != null) out.add(e);
+      if (e != null && !learnThemesHidden.contains(e.category)) out.add(e);
       if (out.length == limit) return out;
     }
   }
@@ -2197,6 +2196,37 @@ List<LearnEntry> learnRelated(String id, {int limit = 4}) {
 
 /// Notes whose title or text hold every word of [query], the ones with the
 /// words in the title first. Empty for an empty query.
+/// Pairs of spellings that count as the same word in a search: the notes are
+/// written in British English, and many people type the American form.
+const List<(String, String)> _spellings = [
+  ('colour', 'color'),
+  ('flavour', 'flavor'),
+  ('odour', 'odor'),
+  ('favour', 'favor'),
+  ('fibre', 'fiber'),
+  ('centre', 'center'),
+  ('litre', 'liter'),
+  ('moisturis', 'moisturiz'),
+  ('emphasis', 'emphasiz'),
+  ('oestrogen', 'estrogen'),
+  ('sulphur', 'sulfur'),
+  ('ageing', 'aging'),
+  ('grey', 'gray'),
+  ('mould', 'mold'),
+  ('aeroplane', 'airplane'),
+  ('chilli', 'chili'),
+  ('whole wheat', 'wholewheat'),
+  ('yoghurt', 'yogurt'),
+];
+
+String _oneSpelling(String text) {
+  var s = text;
+  for (final (a, b) in _spellings) {
+    s = s.replaceAll(a, b);
+  }
+  return s;
+}
+
 List<LearnEntry> learnSearch(String query, {int limit = 40}) {
   final words = [
     for (final w in query.toLowerCase().split(RegExp(r'\s+')))
@@ -2206,13 +2236,19 @@ List<LearnEntry> learnSearch(String query, {int limit = 40}) {
   final inTitle = <LearnEntry>[];
   final inText = <LearnEntry>[];
   for (final e in kLearnEntries) {
-    if (!learnGroupsShown.contains(e.category.group)) continue;
+    if (!learnThemeShown(e.category)) continue;
     // the other names on a label count as the title
     final title = '${e.title} ${e.aka.join(' ')}'.toLowerCase();
     final rest = '${e.body} ${e.category.title}'.toLowerCase();
-    if (words.every(title.contains)) {
+    final title2 = _oneSpelling(title), rest2 = _oneSpelling(rest);
+    // as typed (half a word too), or in the other spelling
+    bool inHead(String w) =>
+        title.contains(w) || title2.contains(_oneSpelling(w));
+    bool inRest(String w) =>
+        rest.contains(w) || rest2.contains(_oneSpelling(w));
+    if (words.every(inHead)) {
       inTitle.add(e);
-    } else if (words.every((w) => title.contains(w) || rest.contains(w))) {
+    } else if (words.every((w) => inHead(w) || inRest(w))) {
       inText.add(e);
     }
   }
@@ -2237,9 +2273,7 @@ String _sortKey(String title) =>
 /// The definitions in alphabetical order, for the A to Z.
 List<LearnEntry> learnGlossary() => [
   for (final e in kLearnEntries)
-    if (kGlossaryThemes.contains(e.category) &&
-        learnGroupsShown.contains(e.category.group))
-      e,
+    if (kGlossaryThemes.contains(e.category) && learnThemeShown(e.category)) e,
 ]..sort((a, b) => _sortKey(a.title).compareTo(_sortKey(b.title)));
 
 /// The letter a glossary entry is filed under.
@@ -2260,10 +2294,18 @@ Set<LearnGroup> learnGroupsShown = {
   LearnGroup.products,
 };
 
+/// Themes an app leaves out of the groups it shows: Learn has no camera, so it
+/// hides the notes about Véda's own readings.
+Set<LearnCategory> learnThemesHidden = {};
+
+/// Whether this app shows [c].
+bool learnThemeShown(LearnCategory c) =>
+    learnGroupsShown.contains(c.group) && !learnThemesHidden.contains(c);
+
 /// The themes this app shows, in the order written.
 List<LearnCategory> learnCategoriesShown() => [
   for (final c in LearnCategory.values)
-    if (learnGroupsShown.contains(c.group)) c,
+    if (learnThemeShown(c)) c,
 ];
 
 /// The entries of one theme, in the order written.
@@ -2287,7 +2329,7 @@ LearnEntry learnNoteOfDay(DateTime day) {
   final pool = [
     for (final e in kLearnEntries)
       if (e.category != LearnCategory.ingredients &&
-          learnGroupsShown.contains(e.category.group))
+          learnThemeShown(e.category))
         e,
   ];
   final n = pool.length;

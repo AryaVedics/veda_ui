@@ -431,11 +431,11 @@ const List<QuizQuestion> kQuizQuestions = [
   ),
   QuizQuestion(
     'sleep-one-night',
-    'A reading dips after one poor night. What is that?',
+    'Skin looks tired after one poor night. What is that?',
     ['A normal thing to see', 'A lasting change', 'A sign of something wrong'],
     0,
-    'A single short night rarely shows for long. The trend over weeks is the '
-        'better guide.',
+    'A single short night rarely shows for long. How skin looks over weeks '
+        'is the better guide.',
   ),
 
   // ---- sun and weather
@@ -571,11 +571,11 @@ const List<QuizQuestion> kQuizQuestions = [
     [
       'Blood vessels near the skin widen as the body warms up',
       'The skin changes colour for good',
-      'The camera adds red',
+      'The light adds red',
     ],
     0,
-    'Blood vessels near the skin widen as the body warms up, so a reading '
-        'taken right after exercise may show more redness.',
+    'Blood vessels near the skin widen as the body warms up. It usually '
+        'settles as the body cools down.',
   ),
   QuizQuestion(
     'move-sweat',
@@ -1328,7 +1328,7 @@ const List<QuizQuestion> kClaimQuestions = [
 /// The Myth or fact cards of the themes this app shows.
 List<MythCard> mythCardsShown() => [
   for (final m in kMythCards)
-    if (learnGroupsShown.contains(learnEntry(m.noteId)!.category.group)) m,
+    if (learnThemeShown(learnEntry(m.noteId)!.category)) m,
 ];
 
 /// The questions that come from one theme.

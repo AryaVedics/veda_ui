@@ -4,15 +4,19 @@
 // backup.
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'kept_list.dart';
 
 class LearnRead {
   LearnRead._();
 
-  static const _key = 'learn_read';
+  static final _kept = KeptList('learn_read');
 
-  /// The ids of the notes opened. A listener hears when one is added.
+  /// The ids of the notes opened, the last one opened at the end.
   static final ValueNotifier<Set<String>> ids = ValueNotifier(<String>{});
+
+  /// Goes up each time a note is opened, one read before too.
+  static final ValueNotifier<int> opened = ValueNotifier(0);
 
   static bool _loaded = false;
 
@@ -21,9 +25,7 @@ class LearnRead {
     if (_loaded) return;
     _loaded = true;
     try {
-      final saved =
-          (await SharedPreferences.getInstance()).getStringList(_key) ??
-          const <String>[];
+      final saved = await _kept.load();
       ids.value = {...saved, ...ids.value};
     } catch (_) {
       // none kept, as if new
@@ -32,16 +34,22 @@ class LearnRead {
 
   /// Notes that this note has been opened. Kept only on this phone.
   static Future<void> mark(String id) async {
-    if (ids.value.contains(id)) return;
-    ids.value = {...ids.value, id};
+    opened.value++;
+    if (ids.value.isNotEmpty && ids.value.last == id) return;
+    ids.value = {...ids.value.where((other) => other != id), id};
     try {
-      await (await SharedPreferences.getInstance()).setStringList(
-        _key,
-        ids.value.toList(),
-      );
+      await _kept.save(ids.value);
     } catch (_) {
       // kept for this run
     }
+  }
+
+  /// Lets every note go, here and on the phone.
+  static Future<void> forget() async {
+    ids.value = <String>{};
+    try {
+      await _kept.forget();
+    } catch (_) {}
   }
 
   /// For tests: back to nothing saved and not yet loaded.

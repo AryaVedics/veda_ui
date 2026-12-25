@@ -75,7 +75,10 @@ class _AdBannerState extends State<AdBanner> {
     if (!VedaAds.enabled) return;
     await widget.membershipReady?.call();
     if (!mounted || _member.value) return;
-    if (!await AdsService.instance.ensureReady()) return;
+    if (!await AdsService.instance.ensureReady()) {
+      if (mounted) _scheduleRetry();
+      return;
+    }
     // The consent step can take a while; the screen may be gone by now, and an
     // ad made for it would never be disposed.
     if (!mounted || _member.value) return;
