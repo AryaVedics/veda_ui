@@ -57,9 +57,9 @@ enum LinkApp {
     'Products and routine days',
   ),
   // Véda Sleep and Hair share a little (bedtimes and nights; which care was
-  // done on which day) when the person turns sharing on. Allergy and Today
-  // only read, so no other app lists them or asks them for a feed (as with
-  // Cycle).
+  // done on which day) when the person turns sharing on. Allergy gives
+  // medicine times, dates and the foods on its list, each only while its own
+  // switch is on.
   sleep(
     'sleep',
     'com.aryavedics.sleep.link',
@@ -70,8 +70,7 @@ enum LinkApp {
     'allergy',
     'com.aryavedics.allergy.link',
     'Véda Allergy',
-    'Reads your skin results, shares nothing',
-    publishes: false,
+    'Medicine times, dates and foods you react to',
   ),
   hair('hair', 'com.aryavedics.hair.link', 'Véda Hair', 'Hair-care days'),
   // Véda Learn only publishes: the dates on which the person read.

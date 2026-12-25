@@ -99,16 +99,19 @@ String _one(String w) {
   return w;
 }
 
+/// Every word of [name], in order, each in one form.
+List<String> _allWords(String name) => [
+  for (final w in name.toLowerCase().split(
+    RegExp(r'[^\p{L}\p{M}]+', unicode: true),
+  ))
+    // a letter by itself ("No. 5 n") says nothing; one Chinese sign does
+    if (w.isNotEmpty && !RegExp(r'^[a-z]$').hasMatch(w))
+      ...(_alsoCalled[_one(w)] ?? _one(w)).split(' '),
+];
+
 /// The words of [name] that say what food it is.
 Set<String> foodWords(String name) {
-  final all = [
-    for (final w in name.toLowerCase().split(
-      RegExp(r'[^\p{L}\p{M}]+', unicode: true),
-    ))
-      // a letter by itself ("No. 5 n") says nothing; one Chinese sign does
-      if (w.isNotEmpty && !RegExp(r'^[a-z]$').hasMatch(w))
-        ...(_alsoCalled[_one(w)] ?? _one(w)).split(' '),
-  ];
+  final all = _allWords(name);
   final words = {...all};
   if (words.any(_meats.contains) &&
       words.intersection(const {'minced', 'mince'}).isNotEmpty) {
@@ -145,3 +148,311 @@ bool sameFoodWords(Set<String> x, Set<String> y) {
       w.length == 2 && w.contains('pepper') && w.contains('black');
   return plain(x) && black(y) || plain(y) && black(x);
 }
+
+// ------------------------------------------------------ foods to look out for
+
+/// Foods that name another one: whoever minds milk minds butter and paneer.
+/// Each begins with the words it is looked up by. It errs on the side of
+/// pointing something out, and it is never complete.
+const _namesToo = [
+  (
+    ['milk', 'dairy', 'lactose'],
+    [
+      'milk', 'dairy', 'lactose', 'butter', 'ghee', 'cheese', 'paneer', //
+      'cream', 'yogurt', 'lassi', 'raita', 'kheer', 'khoya', 'mawa', 'malai',
+      'rabri', 'whey', 'casein', 'caseinate', 'buttermilk', 'chaas', 'kefir',
+      'custard', 'mozzarella', 'cheddar', 'parmesan', 'feta', 'ricotta',
+      'mascarpone',
+    ],
+  ),
+  (['egg'], ['egg', 'mayonnaise', 'mayo', 'meringue', 'albumen', 'albumin']),
+  (
+    ['peanut', 'groundnut'],
+    [
+      'peanut', 'groundnut', 'arachis', 'satay', 'moongphali', 'mungfali', //
+    ],
+  ),
+  (
+    ['tree nut'],
+    [
+      'nut', 'almond', 'cashew', 'walnut', 'pistachio', 'hazelnut', 'pecan', //
+      'macadamia', 'chestnut', 'badam', 'kaju', 'akhrot', 'pista', 'marzipan',
+      'praline', 'frangipane', 'nutella',
+    ],
+  ),
+  (
+    ['wheat'],
+    [
+      'wheat', 'flour', 'maida', 'atta', 'suji', 'sooji', 'rava', 'semolina', //
+      'bread', 'breadcrumb', 'pasta', 'spaghetti', 'macaroni', 'noodle',
+      'vermicelli', 'udon', 'ramen', 'couscous', 'bulgur', 'seitan', 'naan',
+      'roti', 'chapati', 'paratha', 'tortilla', 'pastry', 'filo', 'phyllo',
+      'biscuit', 'cracker', 'cake', 'durum', 'spelt', 'farro', 'soy sauce',
+    ],
+  ),
+  (
+    ['soy', 'soya', 'soybean'],
+    [
+      'soy',
+      'soya',
+      'soybean',
+      'tofu',
+      'tempeh',
+      'miso',
+      'edamame',
+      'tamari', //
+      'natto', 'lecithin',
+    ],
+  ),
+  (
+    ['fish'],
+    [
+      'fish', 'salmon', 'tuna', 'cod', 'haddock', 'sardine', 'anchovy', //
+      'mackerel', 'trout', 'tilapia', 'hilsa', 'rohu', 'pomfret', 'herring',
+      'halibut', 'snapper', 'surimi', 'caviar', 'worcestershire',
+    ],
+  ),
+  (['shrimp', 'prawn'], ['shrimp', 'prawn', 'scampi', 'crustacean']),
+  (
+    ['shellfish', 'seafood'],
+    [
+      'shellfish', 'seafood', 'crustacean', 'mollusc', 'mollusk', 'shrimp', //
+      'prawn', 'scampi', 'crab', 'lobster', 'crayfish', 'langoustine',
+      'mussel', 'clam', 'oyster', 'scallop', 'squid', 'calamari', 'octopus',
+    ],
+  ),
+  (['sesame'], ['sesame', 'tahini', 'til', 'gingelly', 'halva', 'halwa']),
+  (['mustard'], ['mustard', 'sarson', 'dijon']),
+  (
+    ['chickpea'],
+    ['chickpea', 'besan', 'gram flour', 'hummus', 'falafel', 'chana', 'chole'],
+  ),
+];
+
+/// What a label may say for a food, when it names only the group. Of a group in
+/// [alone], such as "nuts", the word has to be all that is said: "pine nuts"
+/// says nothing of almonds.
+const _groups = [
+  (
+    of: [
+      'wheat', 'flour', 'bread', 'pasta', 'semolina', 'spelt', 'barley', //
+      'rye', 'malt', 'durum', 'farro',
+    ],
+    says: ['gluten'],
+    alone: <String>[],
+  ),
+  (
+    of: [
+      'almond', 'cashew', 'walnut', 'pistachio', 'hazelnut', 'pecan', //
+      'macadamia', 'brazil', 'tree nut', 'badam', 'kaju', 'akhrot', 'pista',
+      'peanut', 'groundnut',
+    ],
+    says: <String>[],
+    alone: ['nut'],
+  ),
+  (
+    of: [
+      'almond', 'cashew', 'walnut', 'pistachio', 'hazelnut', 'pecan', //
+      'macadamia', 'brazil', 'badam', 'kaju', 'akhrot', 'pista',
+    ],
+    says: ['tree nut'],
+    alone: <String>[],
+  ),
+  (
+    of: [
+      'shrimp', 'prawn', 'scampi', 'crab', 'lobster', 'crayfish', //
+      'langoustine',
+    ],
+    says: ['crustacean', 'shellfish', 'seafood'],
+    alone: <String>[],
+  ),
+  (
+    of: [
+      'mussel', 'clam', 'oyster', 'scallop', 'squid', 'calamari', 'octopus', //
+    ],
+    says: ['mollusc', 'mollusk', 'shellfish', 'seafood'],
+    alone: <String>[],
+  ),
+  (
+    of: [
+      'salmon', 'tuna', 'cod', 'haddock', 'sardine', 'anchovy', 'mackerel', //
+      'trout', 'tilapia', 'hilsa', 'rohu', 'pomfret', 'herring', 'halibut',
+      'snapper',
+    ],
+    says: ['fish', 'seafood'],
+    alone: <String>[],
+  ),
+  (
+    of: ['corn', 'maize'],
+    says: [
+      'corn', 'maize', 'cornflour', 'cornstarch', 'cornmeal', 'polenta', //
+      'popcorn', 'sweetcorn', 'makki',
+    ],
+    alone: <String>[],
+  ),
+  (
+    of: ['lentil', 'dal', 'daal', 'dhal'],
+    says: ['lentil', 'dal', 'daal', 'dhal', 'masoor', 'toor', 'arhar'],
+    alone: <String>[],
+  ),
+];
+
+/// Words around a group on a label that name no food of their own.
+const _labelWords = {
+  'contain', 'containing', 'may', 'trace', 'other', 'mixed', 'tree', 'all', //
+  'cereal', 'product',
+};
+
+/// "Coconut milk" is no milk and "rice flour" no wheat, when that is all the
+/// name says.
+const _otherAfter = {
+  'milk', 'butter', 'cream', 'yogurt', 'cheese', 'flour', 'noodle', 'pasta', //
+  'vermicelli', 'tortilla', 'cake', 'cracker', 'bread',
+  'lecithin',
+};
+const _plants = {
+  'coconut', 'almond', 'soy', 'soya', 'oat', 'rice', 'cashew', 'peanut', //
+  'hazelnut', 'pea', 'hemp', 'cocoa', 'shea', 'apple', 'corn', 'maize',
+  'chickpea', 'gram', 'potato', 'tapioca', 'buckwheat', 'jowar', 'bajra',
+  'ragi', 'sorghum', 'millet', 'glass', 'nut', 'sunflower', 'rapeseed',
+  'canola',
+};
+const _plantMilk = {'coconut', 'almond', 'soy', 'soya', 'oat', 'rice'};
+
+bool _saysIt(List<String> words, List<String> wanted) {
+  if (!wanted.every(words.contains)) return false;
+  // "peanut-free", but not "free range eggs" or "eggs, free range"
+  bool free(int i) =>
+      i + 1 < words.length &&
+      words[i + 1] == 'free' &&
+      !(i + 2 < words.length && words[i + 2] == 'range');
+  final last = wanted.last;
+  if ([
+    for (final (i, w) in words.indexed)
+      if (w == last) free(i),
+  ].every((f) => f)) {
+    return false;
+  }
+  if (wanted.length > 1 || !_otherAfter.contains(wanted.first)) return true;
+  for (final (i, w) in words.indexed) {
+    if (w != wanted.first) continue;
+    final other =
+        i > 0 && i == words.length - 1 && _plants.contains(words[i - 1]);
+    if (!other) return true;
+  }
+  return false;
+}
+
+final _lookOut = <String, List<List<String>>>{};
+final _lookOutAlone = <String, Set<String>>{};
+
+/// The groups that name [food] only when nothing else is said: "nuts".
+Set<String> _aloneFor(String food) {
+  final words = _allWords(food);
+  return _lookOutAlone[food] ??= {
+    for (final g in _groups)
+      if (g.of.any((f) => _allWords(f).every(words.contains))) ...g.alone,
+  };
+}
+
+/// What to look for when someone minds [food]: the food itself, and the foods
+/// known to be made of it. "Peanuts and eggs" is both.
+List<List<String>> _wantedFor(String food) => _lookOut[food] ??= [
+  for (final part in food.toLowerCase().split(
+    RegExp(r'[,;/&+()]|\band\b|\bor\b'),
+  ))
+    ..._wantedPart([
+      for (final w in _allWords(part))
+        if (!_describing.contains(w) &&
+            !const {
+              'all',
+              'any',
+              'allergy',
+              'allergic',
+              'to',
+              'product',
+              'cow',
+            }.contains(w))
+          w,
+    ]),
+];
+
+List<List<String>> _wantedPart(List<String> words) {
+  if (words.isEmpty) return const [];
+  bool has(String key) => _allWords(key).every(words.contains);
+  final plant = words.any(_plantMilk.contains) && words.contains('milk');
+  // "nuts" may be peanuts, tree nuts or both
+  final nuts = words.contains('nut') && !words.contains('tree');
+  return [
+    words,
+    if (!plant)
+      for (final g in _groups)
+        if (g.of.any(has))
+          for (final f in g.says) _allWords(f),
+    if (!plant)
+      for (final (keys, foods) in _namesToo)
+        if (keys.any(has) ||
+            nuts && (keys.contains('peanut') || keys.contains('tree nut')))
+          for (final f in foods) _allWords(f),
+    if (has('gluten') || has('celiac') || has('coeliac')) ...[
+      for (final (keys, foods) in _namesToo)
+        if (keys.contains('wheat'))
+          for (final f in foods) _allWords(f),
+      for (final f in const ['barley', 'rye', 'malt', 'beer', 'gluten']) [f],
+    ],
+  ];
+}
+
+/// Whether [text], an ingredient or what a packet lists, names [food] or
+/// something known to be made of it. It looks at words only: false never means
+/// that the food is not in it, and no app may say so.
+bool namesFood(String food, String text) {
+  final wanted = _wantedFor(food);
+  if (wanted.isEmpty) return false;
+  final alone = _aloneFor(food);
+  return text
+      .split(RegExp(r'[,;:.()\[\]\n]'))
+      .map(_allWords)
+      .any(
+        (words) =>
+            wanted.any((w) => _saysIt(words, w)) ||
+            alone.any(
+              (a) =>
+                  words.contains(a) &&
+                  words.every(
+                    (w) =>
+                        w == a ||
+                        _labelWords.contains(w) ||
+                        _describing.contains(w) && w != 'free',
+                  ),
+            ),
+      );
+}
+
+/// A food on someone's list in Véda Allergy, and whose; [who] is empty while
+/// there is only one person there.
+typedef FoodToMind = ({String name, String who});
+
+/// The foods Véda Allergy shows an app, under that app's own [key].
+List<FoodToMind> foodsToMind(Map<String, Object?>? feed, String key) => [
+  if (feed?[key] case final List list)
+    for (final j in list)
+      if (j is Map)
+        if (j['name'] case final String name when name.trim().isNotEmpty)
+          (
+            name: name.trim(),
+            who: j['who'] is String ? (j['who'] as String).trim() : '',
+          ),
+];
+
+/// "Peanuts (Asha): peanut butter": each food of [foods] that something in
+/// [names] names, with what named it. Empty says nothing about what is in them.
+List<String> foodsNamed(List<FoodToMind> foods, Iterable<String> names) => [
+  for (final f in foods)
+    if ([
+          for (final n in names)
+            if (namesFood(f.name, n)) n,
+        ]
+        case final found when found.isNotEmpty)
+      '${f.name}${f.who.isEmpty ? '' : ' (${f.who})'}: ${{...found}.take(6).join(', ')}',
+];

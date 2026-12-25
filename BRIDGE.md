@@ -257,3 +257,12 @@ Never sent to a server; never published by Cycle or read by it.
 `LinkApp.beauty` reads no other app and publishes two things for Today, each only while its own switch is on: `data.day`, in the
 same shape as Pets, with a line for each of the next 14 days that names the next occasion within 30 days ("Mehendi in 3 days"), and
 `data.shopping.items`, the names of the products marked as running low. Looks, photos, notes, checklists and the diary are never in it.
+
+## Véda Allergy publishes medicine times, dates and foods (2026-12-25)
+Until version 0.2.0 `LinkApp.allergy` only read. It now publishes three things, each only while its own switch is on (Records, Show in
+other apps). `data.day`, for Today, in the same shape as Pets: a line for each shot, visit or date on an auto-injector in the next 14
+days, and "Medicine" with its times, never its name. `data.kitchen_foods` and `data.pantry_foods`: `{name, who}` for each food (and
+each thing of no stated kind) in "My allergies", `who` only while there is more than one person. Kitchen points out a recipe that
+names one and Pantry a thing on the shelves, by `foodsNamed` in `food_names.dart`; both keep nothing of it. They compare words only,
+so **no app may say that a food is safe, or that nothing was found**. The diary, photos, reactions, tests, the action plan and the
+names of medicines are never in the feed. It still reads only Véda's skin results.

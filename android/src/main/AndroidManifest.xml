@@ -49,6 +49,7 @@
         <provider android:authorities="com.aryavedics.biome.link" />
         <provider android:authorities="com.aryavedics.eyes.link" />
         <provider android:authorities="com.aryavedics.storybook.link" />
+        <provider android:authorities="com.aryavedics.allergy.link" />
     </queries>
 
     <application>
