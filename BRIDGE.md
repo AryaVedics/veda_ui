@@ -266,3 +266,9 @@ each thing of no stated kind) in "My allergies", `who` only while there is more 
 names one and Pantry a thing on the shelves, by `foodsNamed` in `food_names.dart`; both keep nothing of it. They compare words only,
 so **no app may say that a food is safe, or that nothing was found**. The diary, photos, reactions, tests, the action plan and the
 names of medicines are never in the feed. It still reads only Véda's skin results.
+
+## Véda Lifestyle publishes the workouts in mind (2026-12-25)
+From version 0.10.0 `LinkApp.lifestyle` also publishes `data.day`, for Today, in the same shape as Pets and only while its own switch is
+on (Fitness, Your week's plan, Show in Véda Today): a line for each of the next 14 days with something planned ("Push day planned"),
+naming the person's routines. A day with a workout already logged there has none; a workout that came from the watch is not counted, for
+nothing the watch supplied is ever shared. The person's own habits, body measurements, meal times and meal photos are never in the feed.
