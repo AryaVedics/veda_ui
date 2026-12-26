@@ -10,8 +10,9 @@
 // The app signs follow the apps' own icons: Today's dial with the sun on its
 // rim, Routine's shelf, Sun's sun, Allergy's tree, Sleep's moon, Lifestyle's
 // heart with its pulse, Kitchen's pot, Curio's capsule, Hair's circle of braid
-// with its flower, Garden's ring of vine with its blossom, Learn's open book and
-// Cycle's lotus. Véda itself is its medallion (a picture, not a line icon).
+// with its flower, Garden's ring of vine with its blossom, Learn's open book,
+// Cycle's lotus, Beauty's mirror, Smile's crescent of pearls, Pets' paw, Eyes'
+// eye, Storybook's tree rings and Mind's lotus seen from above. Véda itself is its medallion (a picture, not a line icon).
 
 import 'dart:math' as math;
 
@@ -36,6 +37,12 @@ enum VedaIcon {
   garden,
   learn,
   cycle,
+  beauty,
+  smile,
+  pets,
+  eyes,
+  storybook,
+  mind,
   // the tabs inside the apps
   profile,
   notebook,
@@ -49,6 +56,17 @@ enum VedaIcon {
   history,
   weather,
   notes,
+  looks,
+  microbes,
+  glasses,
+  blossom,
+  stock,
+  shopping,
+  animals,
+  stories,
+  trends,
+  trophy,
+  shirt,
 }
 
 /// The sign for an app's id ('routine', 'sun' ...), or null for Véda itself
@@ -68,6 +86,12 @@ VedaIcon? vedaIconForApp(String id) => switch (id) {
   'garden' => VedaIcon.garden,
   'learn' => VedaIcon.learn,
   'cycle' => VedaIcon.cycle,
+  'beauty' => VedaIcon.beauty,
+  'smile' => VedaIcon.smile,
+  'pets' => VedaIcon.pets,
+  'eyes' => VedaIcon.eyes,
+  'storybook' => VedaIcon.storybook,
+  'mind' => VedaIcon.mind,
   _ => null,
 };
 
@@ -231,6 +255,18 @@ class _Pen {
         _learn();
       case VedaIcon.cycle:
         _cycle();
+      case VedaIcon.beauty:
+        _beauty();
+      case VedaIcon.smile:
+        _smile();
+      case VedaIcon.pets:
+        _pets();
+      case VedaIcon.eyes:
+        _eyes();
+      case VedaIcon.storybook:
+        _storybook();
+      case VedaIcon.mind:
+        _mind();
       case VedaIcon.profile:
         _profile();
       case VedaIcon.notebook:
@@ -255,6 +291,28 @@ class _Pen {
         _weather();
       case VedaIcon.notes:
         _notes();
+      case VedaIcon.looks:
+        _looks();
+      case VedaIcon.microbes:
+        _microbes();
+      case VedaIcon.glasses:
+        _glasses();
+      case VedaIcon.blossom:
+        _blossom();
+      case VedaIcon.stock:
+        _stock();
+      case VedaIcon.shopping:
+        _shopping();
+      case VedaIcon.animals:
+        _animals();
+      case VedaIcon.stories:
+        _stories();
+      case VedaIcon.trends:
+        _trends();
+      case VedaIcon.trophy:
+        _trophy();
+      case VedaIcon.shirt:
+        _shirt();
     }
   }
 
@@ -578,6 +636,125 @@ class _Pen {
     );
   }
 
+  /// Beauty: the arched mirror of its Today, bulbs round it.
+  void _beauty() {
+    shape(
+      Path()
+        ..moveTo(7.6, 20)
+        ..lineTo(7.6, 11.4)
+        ..arcToPoint(
+          const Offset(16.4, 11.4),
+          radius: const Radius.circular(4.4),
+        )
+        ..lineTo(16.4, 20)
+        ..close(),
+    );
+    for (var i = 0; i < 5; i++) {
+      final a = math.pi + i * math.pi / 4;
+      dot(12 + 7.7 * math.cos(a), 11.4 + 7.7 * math.sin(a), 0.95);
+    }
+    dot(4.3, 16.6, 0.95);
+    dot(19.7, 16.6, 0.95);
+    line(4.6, 20, 19.4, 20);
+    // the light across the glass
+    line(10.3, 14, 13.6, 10.7);
+    line(12.2, 15.6, 13.9, 13.9);
+  }
+
+  /// Smile: the crescent smile, pearls hung along it.
+  void _smile() {
+    shape(
+      Path.combine(
+        PathOperation.difference,
+        circle(12, 7.6, 9),
+        circle(12, 3.2, 9.4),
+      ),
+    );
+    for (var i = 0; i < 7; i++) {
+      final a = (24 + i * 22) * math.pi / 180;
+      dot(12 + 11.4 * math.cos(a), 7.8 + 11.4 * math.sin(a), 1.05);
+    }
+  }
+
+  /// Pets: a paw.
+  void _pets() {
+    shape(
+      Path()
+        ..moveTo(12, 11.6)
+        ..cubicTo(9.2, 11.6, 6.4, 15, 6.4, 17.5)
+        ..cubicTo(6.4, 19.8, 8.2, 20.4, 9.7, 19.9)
+        ..cubicTo(11.2, 19.4, 12.8, 19.4, 14.3, 19.9)
+        ..cubicTo(15.8, 20.4, 17.6, 19.8, 17.6, 17.5)
+        ..cubicTo(17.6, 15, 14.8, 11.6, 12, 11.6)
+        ..close(),
+    );
+    for (final (x, y, deg) in const [
+      (4.7, 11.4, -24.0),
+      (9.1, 6.4, -8.0),
+      (14.9, 6.4, 8.0),
+      (19.3, 11.4, 24.0),
+    ]) {
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(deg * math.pi / 180);
+      shape(Path()..addOval(const Rect.fromLTRB(-1.7, -2.4, 1.7, 2.4)));
+      canvas.restore();
+    }
+  }
+
+  /// Eyes: an open eye with its lashes.
+  void _eyes() {
+    shape(
+      Path()
+        ..moveTo(2.8, 13.4)
+        ..quadraticBezierTo(7.2, 7.4, 12, 7.4)
+        ..quadraticBezierTo(16.8, 7.4, 21.2, 13.4)
+        ..quadraticBezierTo(16.8, 19.4, 12, 19.4)
+        ..quadraticBezierTo(7.2, 19.4, 2.8, 13.4)
+        ..close(),
+    );
+    stroke(circle(12, 13.4, 3.5));
+    dot(12, 13.4, 1.35);
+    line(12, 5, 12, 3.2);
+    line(7.9, 5.9, 7, 4.3);
+    line(16.1, 5.9, 17, 4.3);
+    line(4.4, 8.6, 3, 7.4);
+    line(19.6, 8.6, 21, 7.4);
+  }
+
+  /// Storybook: the rings of a tree, a leaf growing from the bark.
+  void _storybook() {
+    const leafA = -math.pi / 4;
+    if (selected) {
+      canvas.drawPath(
+        circle(12, 12, 8.8),
+        Paint()..color = color.withValues(alpha: 0.28),
+      );
+    }
+    stroke(ringWithGap(8.8, leafA - 0.3, leafA + 0.3));
+    void ring(double x, double y, double r, double from, double sweep) =>
+        stroke(
+          Path()..addArc(
+            Rect.fromCircle(center: Offset(x, y), radius: r),
+            from,
+            sweep,
+          ),
+        );
+    ring(11.7, 12.3, 6, 0.1, 4.9);
+    ring(11.4, 12.6, 3.3, 2.4, 5.2);
+    dot(11.2, 12.8, 0.9);
+    shape(leaf(const Offset(16.4, 7.6), const Offset(21.4, 2.6), width: 2.4));
+  }
+
+  /// Mind: a lotus seen from above, open.
+  void _mind() {
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4 + math.pi / 8;
+      shape(leaf(onRing(3.3, a), onRing(9.8, a), width: 3));
+    }
+    stroke(circle(12, 12, 2.1));
+  }
+
   // ------------------------------------------------------------- the tabs
 
   void _profile() {
@@ -761,5 +938,247 @@ class _Pen {
         ..close(),
     );
     line(16.8, 6, 19, 8.2);
+  }
+
+  /// Beauty's Looks: a lipstick.
+  void _looks() {
+    shape(rrect(7.6, 13.4, 16.4, 20.5, 1.2));
+    shape(rrect(8.9, 9.8, 15.1, 13.4, 0.6));
+    shape(
+      Path()
+        ..moveTo(9.9, 9.8)
+        ..lineTo(9.9, 6.4)
+        ..quadraticBezierTo(11.4, 3.4, 14.1, 3.1)
+        ..lineTo(14.1, 9.8)
+        ..close(),
+    );
+  }
+
+  /// Biome's own tab: three microbes.
+  void _microbes() {
+    canvas.save();
+    canvas.translate(8.4, 8.4);
+    canvas.rotate(-math.pi / 5);
+    shape(rrect(-4.8, -2.5, 4.8, 2.5, 2.5));
+    dot(-1.8, 0, 0.7);
+    dot(1.8, 0, 0.7);
+    canvas.restore();
+    shape(circle(16.4, 16, 3));
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4 + 0.2;
+      line(
+        16.4 + 3.9 * math.cos(a),
+        16 + 3.9 * math.sin(a),
+        16.4 + 5.1 * math.cos(a),
+        16 + 5.1 * math.sin(a),
+      );
+    }
+    shape(circle(6.4, 17.4, 2));
+    dot(18.6, 5.6, 1);
+  }
+
+  /// Eyes' own tab: a pair of glasses.
+  void _glasses() {
+    shape(circle(7, 14.4, 3.9));
+    shape(circle(17, 14.4, 3.9));
+    stroke(
+      Path()
+        ..moveTo(10.6, 13.2)
+        ..quadraticBezierTo(12, 11.8, 13.4, 13.2)
+        ..moveTo(3.2, 13.4)
+        ..lineTo(4.6, 7.8)
+        ..quadraticBezierTo(5, 6.2, 6.8, 6.6)
+        ..moveTo(20.8, 13.4)
+        ..lineTo(19.4, 7.8)
+        ..quadraticBezierTo(19, 6.2, 17.2, 6.6),
+    );
+  }
+
+  /// Mind's Notebook: a flower kept, on its stem.
+  void _blossom() {
+    var head = circle(12, 7.6, 2);
+    for (var i = 0; i < 5; i++) {
+      final a = -math.pi / 2 + i * 2 * math.pi / 5;
+      head = Path.combine(
+        PathOperation.union,
+        head,
+        circle(12 + 3 * math.cos(a), 7.6 + 3 * math.sin(a), 2.1),
+      );
+    }
+    shape(head);
+    dot(12, 7.6, 1.2);
+    stroke(
+      Path()
+        ..moveTo(12, 12)
+        ..quadraticBezierTo(12.6, 16.6, 12, 21),
+    );
+    shape(leaf(const Offset(12.2, 18.4), const Offset(6.6, 14.8), width: 1.6));
+    shape(leaf(const Offset(12.3, 17), const Offset(17.6, 13.8), width: 1.6));
+  }
+
+  /// Pantry's Stock: one big jar, part full.
+  void _stock() {
+    shape(rrect(7, 3.6, 17, 6.6, 0.9));
+    stroke(rrect(5.4, 6.6, 18.6, 20.5, 3));
+    final full = Path()
+      ..moveTo(5.4, 12.4)
+      ..quadraticBezierTo(8.7, 10.8, 12, 12.4)
+      ..quadraticBezierTo(15.3, 14, 18.6, 12.4);
+    if (selected) {
+      canvas.drawPath(
+        Path.combine(
+          PathOperation.intersect,
+          Path.from(full)
+            ..lineTo(18.6, 21)
+            ..lineTo(5.4, 21)
+            ..close(),
+          rrect(5.4, 6.6, 18.6, 20.5, 3),
+        ),
+        Paint()..color = color.withValues(alpha: 0.28),
+      );
+    }
+    stroke(full);
+    dot(9, 15.4, 0.8);
+    dot(12.4, 17.4, 0.8);
+    dot(15.4, 15.8, 0.8);
+  }
+
+  /// Pantry's Shopping: a basket.
+  void _shopping() {
+    shape(
+      Path()
+        ..moveTo(3.8, 10.6)
+        ..lineTo(20.2, 10.6)
+        ..lineTo(18.4, 19)
+        ..quadraticBezierTo(18.1, 20.5, 16.6, 20.5)
+        ..lineTo(7.4, 20.5)
+        ..quadraticBezierTo(5.9, 20.5, 5.6, 19)
+        ..close(),
+    );
+    stroke(
+      Path()
+        ..moveTo(6.8, 10.6)
+        ..cubicTo(7.4, 1.6, 16.6, 1.6, 17.2, 10.6),
+    );
+    line(8.8, 13.6, 9.3, 17.6);
+    line(12, 13.6, 12, 17.6);
+    line(15.2, 13.6, 14.7, 17.6);
+  }
+
+  /// Pets' own tab: a cat's face.
+  void _animals() {
+    shape(
+      Path()
+        ..moveTo(5, 3.9)
+        ..lineTo(9.3, 6.7)
+        ..quadraticBezierTo(12, 6, 14.7, 6.7)
+        ..lineTo(19, 3.9)
+        ..quadraticBezierTo(20.6, 8.6, 20, 12.8)
+        ..cubicTo(19.3, 17.6, 15.8, 20.2, 12, 20.2)
+        ..cubicTo(8.2, 20.2, 4.7, 17.6, 4, 12.8)
+        ..quadraticBezierTo(3.4, 8.6, 5, 3.9)
+        ..close(),
+    );
+    dot(8.6, 11.8, 0.95);
+    dot(15.4, 11.8, 0.95);
+    canvas.drawPath(
+      Path()
+        ..moveTo(10.9, 14)
+        ..lineTo(13.1, 14)
+        ..lineTo(12, 15.3)
+        ..close(),
+      _solid,
+    );
+    stroke(
+      Path()
+        ..moveTo(9.4, 16)
+        ..quadraticBezierTo(10.8, 17.6, 12, 15.6)
+        ..quadraticBezierTo(13.2, 17.6, 14.6, 16),
+    );
+  }
+
+  /// Storybook's Stories: a quill and the line it writes.
+  void _stories() {
+    shape(
+      Path()
+        ..moveTo(20.4, 3.4)
+        ..cubicTo(13, 3.2, 7.6, 7.4, 7.4, 15.6)
+        ..cubicTo(15, 15.8, 19.8, 11, 20.4, 3.4)
+        ..close(),
+    );
+    line(15.6, 7.8, 4, 20.5);
+    line(9, 20.5, 19.6, 20.5);
+  }
+
+  /// Trends: the readings, climbing.
+  void _trends() {
+    stroke(
+      Path()
+        ..moveTo(3.8, 4)
+        ..lineTo(3.8, 20.2)
+        ..lineTo(20.6, 20.2),
+    );
+    const at = [
+      Offset(7, 15.8),
+      Offset(11, 11.4),
+      Offset(14.8, 13.2),
+      Offset(19.4, 6.2),
+    ];
+    final run = Path()..addPolygon(at, false);
+    if (selected) {
+      canvas.drawPath(
+        Path.from(run)
+          ..lineTo(19.4, 20.2)
+          ..lineTo(7, 20.2)
+          ..close(),
+        Paint()..color = color.withValues(alpha: 0.28),
+      );
+    }
+    stroke(run);
+    for (final p in at) {
+      dot(p.dx, p.dy, 1.25);
+    }
+  }
+
+  /// A winner's cup.
+  void _trophy() {
+    shape(
+      Path()
+        ..moveTo(7, 3.8)
+        ..lineTo(17, 3.8)
+        ..lineTo(17, 8.8)
+        ..cubicTo(17, 12, 14.8, 14, 12, 14)
+        ..cubicTo(9.2, 14, 7, 12, 7, 8.8)
+        ..close(),
+    );
+    stroke(
+      Path()
+        ..moveTo(7, 5.6)
+        ..cubicTo(2.8, 5, 3, 10.6, 7.6, 10.8)
+        ..moveTo(17, 5.6)
+        ..cubicTo(21.2, 5, 21, 10.6, 16.4, 10.8),
+    );
+    line(12, 14, 12, 17.6);
+    shape(rrect(8, 17.6, 16, 20.5, 0.8));
+  }
+
+  /// A team's shirt.
+  void _shirt() {
+    shape(
+      Path()
+        ..moveTo(8.8, 3.8)
+        ..quadraticBezierTo(12, 7.4, 15.2, 3.8)
+        ..lineTo(21, 7.2)
+        ..lineTo(18.9, 11.4)
+        ..lineTo(16.8, 10.4)
+        ..lineTo(16.8, 20.5)
+        ..lineTo(7.2, 20.5)
+        ..lineTo(7.2, 10.4)
+        ..lineTo(5.1, 11.4)
+        ..lineTo(3, 7.2)
+        ..close(),
+    );
+    line(12, 11.2, 12, 16.4);
+    line(10.8, 12.2, 12, 11.2);
   }
 }

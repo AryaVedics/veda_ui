@@ -98,4 +98,12 @@ void main() {
       matchesGoldenFile('goldens/line_icons.png'),
     );
   }, skip: true);
+
+  test('every app but Véda has a sign drawn for it', () {
+    for (final a in LinkApp.values) {
+      if (a != LinkApp.skin)
+        expect(vedaIconForApp(a.id), isNotNull, reason: a.id);
+    }
+    expect(vedaIconForApp('mind'), VedaIcon.mind);
+  });
 }
