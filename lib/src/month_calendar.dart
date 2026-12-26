@@ -21,6 +21,7 @@ class MonthCalendar extends StatefulWidget {
     required this.onDay,
     this.earliest,
     this.month,
+    this.onMonth,
   });
 
   /// The current day; nothing after it can be tapped.
@@ -38,6 +39,9 @@ class MonthCalendar extends StatefulWidget {
   /// The month it opens on; the current one if null.
   final DateTime? month;
 
+  /// Told when another month is opened.
+  final ValueChanged<DateTime>? onMonth;
+
   @override
   State<MonthCalendar> createState() => _MonthCalendarState();
 }
@@ -54,9 +58,12 @@ class _MonthCalendarState extends State<MonthCalendar> {
   bool get _canBack => _month.isAfter(DateTime(_first.year, _first.month));
   bool get _canForward => _month.isBefore(_last);
 
-  void _step(int by) => setState(() {
-    _month = DateTime(_month.year, _month.month + by);
-  });
+  void _step(int by) => _show(DateTime(_month.year, _month.month + by));
+
+  void _show(DateTime m) {
+    setState(() => _month = m);
+    widget.onMonth?.call(m);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +92,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                   month: _month,
                   earliest: _first,
                   latest: _last,
-                  onPicked: (m) => setState(() => _month = m),
+                  onPicked: _show,
                 ),
               ),
             ),

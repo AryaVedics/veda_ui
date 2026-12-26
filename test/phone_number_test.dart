@@ -26,13 +26,16 @@ void main() {
       '01.42.68.05.00': '0142680500',
       '1-212-555-0199': '12125550199',
       '+1 (555) 010-9999 ext. 12': '+15550109999',
+      'Dr. Rao since 24.12.2026, 0211 555 0199': '02115550199',
       // an extension, not opening hours
       '0211 555 12-18': '02115551218',
     };
     for (final e in want.entries) {
       expect(phoneIn(e.key), e.value, reason: e.key);
     }
-    for (final none in ['', 'Dr. Rao', 'open 9-17', 'Open 9 to 5', '24/7']) {
+    for (final none in ['', 'Dr. Rao', 'open 9-17', 'Open 9 to 5', '24/7', //
+      'since 24.12.2026', 'seen 12/24/2026', 'from 2026-12-24',
+    ]) {
       expect(phoneIn(none), isNull, reason: none);
     }
   });

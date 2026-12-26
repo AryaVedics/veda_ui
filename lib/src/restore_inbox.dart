@@ -184,6 +184,23 @@ class RestoreInbox {
     }
   }
 
+  /// Keeps what [target] holds now, before the app itself puts a backup in its
+  /// place, so [undo] can bring it back. Nothing to keep is no reason to stop.
+  static Future<void> keepBefore(RestoreTarget target) async {
+    try {
+      final copy = File('${(await _dir()).path}/$_undoName');
+      await copy.writeAsString(
+        jsonEncode({
+          'format': _format,
+          'app': target.appKey,
+          'savedAt': clock().toUtc().toIso8601String(),
+          'json': target.exportJson(),
+        }),
+        flush: true,
+      );
+    } catch (_) {}
+  }
+
   /// Removes the copy from before the last restore, and any restore Véda left
   /// waiting. "Delete everything" calls this, so nothing is left to undo back
   /// into the data that was just deleted.
