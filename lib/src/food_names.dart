@@ -78,6 +78,10 @@ const _alsoCalled = {
 };
 
 const _irregular = {
+  'sulfite': 'sulphite',
+  'sulfites': 'sulphite',
+  'sulfur': 'sulphur',
+  'metabisulfite': 'metabisulphite',
   'chillies': 'chilli',
   'chilies': 'chilli',
   'chili': 'chilli',
@@ -162,7 +166,10 @@ const _namesToo = [
       'cream', 'yogurt', 'lassi', 'raita', 'kheer', 'khoya', 'mawa', 'malai',
       'rabri', 'whey', 'casein', 'caseinate', 'buttermilk', 'chaas', 'kefir',
       'custard', 'mozzarella', 'cheddar', 'parmesan', 'feta', 'ricotta',
-      'mascarpone',
+      'mascarpone', 'crème', 'creme', 'fraîche', 'fraiche', 'brie', 'gouda', //
+      'camembert', 'halloumi', 'gruyere', 'gruyère', 'emmental', 'edam',
+      'pecorino', 'provolone', 'burrata', 'gorgonzola', 'roquefort', 'stilton',
+      'quark', 'skyr',
     ],
   ),
   (['egg'], ['egg', 'mayonnaise', 'mayo', 'meringue', 'albumen', 'albumin']),
@@ -170,6 +177,7 @@ const _namesToo = [
     ['peanut', 'groundnut'],
     [
       'peanut', 'groundnut', 'arachis', 'satay', 'moongphali', 'mungfali', //
+      'monkey nut',
     ],
   ),
   (
@@ -188,6 +196,18 @@ const _namesToo = [
       'vermicelli', 'udon', 'ramen', 'couscous', 'bulgur', 'seitan', 'naan',
       'roti', 'chapati', 'paratha', 'tortilla', 'pastry', 'filo', 'phyllo',
       'biscuit', 'cracker', 'cake', 'durum', 'spelt', 'farro', 'soy sauce',
+      'panko', 'lasagne', 'lasagna', 'penne', 'fusilli', 'linguine', //
+      'tagliatelle', 'fettuccine', 'rigatoni', 'farfalle', 'orzo', 'ravioli',
+      'tortellini', 'cannelloni', 'gnocchi', 'pita', 'pitta', 'baguette',
+      'ciabatta', 'focaccia', 'sourdough', 'bagel', 'croissant', 'brioche',
+      'crouton',
+      'bun',
+      'pizza',
+      'puri',
+      'poori',
+      'kulcha',
+      'bhatura',
+      'freekeh',
     ],
   ),
   (
@@ -209,7 +229,9 @@ const _namesToo = [
     [
       'fish', 'salmon', 'tuna', 'cod', 'haddock', 'sardine', 'anchovy', //
       'mackerel', 'trout', 'tilapia', 'hilsa', 'rohu', 'pomfret', 'herring',
-      'halibut', 'snapper', 'surimi', 'caviar', 'worcestershire',
+      'halibut', 'snapper', 'surimi', 'caviar', 'worcestershire', 'bass', //
+      'sole', 'plaice', 'monkfish', 'swordfish', 'catfish', 'eel', 'kipper',
+      'whitebait', 'basa', 'surmai', 'bream', 'pollock',
     ],
   ),
   (['shrimp', 'prawn'], ['shrimp', 'prawn', 'scampi', 'crustacean']),
@@ -221,8 +243,19 @@ const _namesToo = [
       'mussel', 'clam', 'oyster', 'scallop', 'squid', 'calamari', 'octopus',
     ],
   ),
-  (['sesame'], ['sesame', 'tahini', 'til', 'gingelly', 'halva', 'halwa']),
+  (
+    ['sesame'],
+    [
+      'sesame', 'tahini', 'til', 'gingelly', 'halva', 'halwa', 'hummus', //
+      'houmous', 'dukkah',
+    ],
+  ),
   (['mustard'], ['mustard', 'sarson', 'dijon']),
+  (
+    ['sulphite', 'sulphur dioxide'],
+    ['sulphite', 'sulphur dioxide', 'metabisulphite'],
+  ),
+  (['celery'], ['celery', 'celeriac']),
   (
     ['chickpea'],
     ['chickpea', 'besan', 'gram flour', 'hummus', 'falafel', 'chana', 'chole'],
@@ -277,7 +310,8 @@ const _groups = [
     of: [
       'salmon', 'tuna', 'cod', 'haddock', 'sardine', 'anchovy', 'mackerel', //
       'trout', 'tilapia', 'hilsa', 'rohu', 'pomfret', 'herring', 'halibut',
-      'snapper',
+      'snapper', 'bass', 'plaice', 'monkfish', 'swordfish', 'catfish', 'eel',
+      'bream', 'pollock',
     ],
     says: ['fish', 'seafood'],
     alone: <String>[],

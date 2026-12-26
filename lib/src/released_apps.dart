@@ -19,3 +19,12 @@ bool? showUnreleasedOverride;
 /// Whether the app with this id may be named to the person.
 bool appShown(String id) =>
     (showUnreleasedOverride ?? kShowUnreleased) || kReleasedAppIds.contains(id);
+
+/// What an app gives to the others, as one line: "a, b, and c". Leave out the
+/// part that is for an app that is not out yet (see [appShown]).
+String sharedParts(List<String> parts) => switch (parts.length) {
+  0 => 'nothing yet',
+  1 => parts.single,
+  2 => '${parts.first}, and ${parts.last}',
+  _ => '${parts.sublist(0, parts.length - 1).join(', ')}, and ${parts.last}',
+};

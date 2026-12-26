@@ -264,6 +264,16 @@ class LinkBridge extends ChangeNotifier {
   static const _shareKey = 'veda_link_share';
   static const _useKey = 'veda_link_use';
   static const _offKey = 'veda_link_off';
+  static const _allKey = 'veda_link_all';
+  static const _knownKey = 'veda_link_known';
+
+  /// The apps that joined the link while no list of the known ones was kept
+  /// yet, in the order they came.
+  static const _joined = [
+    LinkApp.kitchen, LinkApp.garden, LinkApp.pantry, LinkApp.pets, //
+    LinkApp.smile, LinkApp.curio, LinkApp.beauty, LinkApp.biome,
+    LinkApp.eyes, LinkApp.storybook, LinkApp.allergy,
+  ];
 
   bool _share = false;
   bool _use = false;
@@ -312,6 +322,10 @@ class LinkBridge extends ChangeNotifier {
 
   Map<String, Object?>? _lastPublished;
 
+  /// Whether the person chose every app, so one that joins later is linked too.
+  /// Someone who chose apps one by one has not said yes to a new one.
+  bool _all = true;
+
   /// The apps the person has unlinked from this one, one by one.
   final Set<LinkApp> _unlinked = {};
 
@@ -338,14 +352,42 @@ class LinkBridge extends ChangeNotifier {
         for (final id in prefs.getStringList(_offKey) ?? const <String>[])
           ...LinkApp.values.where((a) => a.id == id),
       ]);
+    _all = prefs.getBool(_allKey) ?? _unlinked.isEmpty;
+    final known = prefs.getStringList(_knownKey);
+    final fresh = _all
+        ? const <LinkApp>[]
+        : [
+            for (final a in others)
+              if (!_unlinked.contains(a) &&
+                  (known == null ? _cameLater(a) : !known.contains(a.id)))
+                a,
+          ];
+    _unlinked.addAll(fresh);
+    if (known == null || known.length != others.length || fresh.isNotEmpty) {
+      await _saveUnlinked();
+    }
+    // whoever is new may not read what is served already
+    if (fresh.isNotEmpty && _share && _lastPublished != null) {
+      await _write(_lastPublished);
+    }
     notifyListeners();
   }
 
-  Future<void> _saveUnlinked() async => (await SharedPreferences.getInstance())
-      .setStringList(_offKey, [for (final a in _unlinked) a.id]);
+  /// Whether [app] joined after the list of unlinked apps was last saved, going
+  /// by the newest app on it. Only for a list from before [_knownKey].
+  bool _cameLater(LinkApp app) =>
+      _joined.indexOf(app) > _joined.lastIndexWhere(_unlinked.contains);
+
+  Future<void> _saveUnlinked() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_offKey, [for (final a in _unlinked) a.id]);
+    await prefs.setBool(_allKey, _all);
+    await prefs.setStringList(_knownKey, [for (final a in others) a.id]);
+  }
 
   /// "Connect all my Véda apps": every pair on, or everything off.
   Future<void> connectAll(bool on) async {
+    _all = true;
     _unlinked.clear();
     await _saveUnlinked();
     await setShare(on);
@@ -356,6 +398,7 @@ class LinkBridge extends ChangeNotifier {
   /// connected connects that one only.
   Future<void> setLinked(LinkApp app, bool on) async {
     if (on && !((readOnly || _share) && _use)) {
+      _all = false;
       _unlinked
         ..clear()
         ..addAll(others.where((a) => a != app));

@@ -56,6 +56,11 @@ identically (its own provider or App Group file, its own switch):
   up to date (same fields as above). Turning it off deletes that file.
 - **The companion** gets one switch: "Show my Véda readings here". Both
   switches must be on.
+- **An app that joins the family later** is linked by itself only for someone who
+  chose "Connect all". Someone who linked apps one by one has to link it too
+  (`veda_link_all` and `veda_link_known` in `link_bridge.dart`, and the same in
+  Véda's `veda_link_service.dart`: add a new reader of Véda's readings to its
+  `apps` list).
 - **Android:** each app publishes its feed through a read-only content provider
   (`<applicationId>.link`). The provider checks WHO is asking at query time
   (`FamilyKeys.kt`): the caller must be one of the family's packages AND signed

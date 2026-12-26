@@ -244,7 +244,8 @@ Future<void> deleteOldSharedFiles({Directory? directory, DateTime? now}) async {
       (n) =>
           n.endsWith('.vedabackup') ||
           n.startsWith('veda-') && n.endsWith('.json') ||
-          n.startsWith('summary-') && n.endsWith('.pdf'),
+          (n.startsWith('summary-') || n.startsWith('skin-summary-')) &&
+              n.endsWith('.pdf'),
     );
     await sweep(Directory('${dir.path}/share_plus'), (_) => true);
     await sweep(Directory('${dir.path}/file_picker'), (_) => true);

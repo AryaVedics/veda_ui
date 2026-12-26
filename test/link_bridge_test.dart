@@ -188,6 +188,86 @@ void main() {
     expect(b.readOf(LinkApp.sun).status, LinkStatus.unlinked);
   });
 
+  group('an app that joins later', () {
+    Map<String, Object> saved(
+      List<String> off, {
+      List<String>? known,
+      bool? all,
+    }) => {
+      'veda_link_share': true,
+      'veda_link_use': true,
+      'veda_link_off': off,
+      'veda_link_known': ?known,
+      'veda_link_all': ?all,
+    };
+    final others = [
+      for (final a in LinkApp.values)
+        if (a.publishes && a != LinkApp.lifestyle) a.id,
+    ];
+
+    test('is not linked for someone who chose one by one', () async {
+      SharedPreferences.setMockInitialValues(
+        saved(
+          ['sun'],
+          known: others.where((id) => id != 'storybook').toList(),
+          all: false,
+        ),
+      );
+      final b = bridge(LinkApp.lifestyle);
+      await b.publish({'days': {}});
+      await b.load();
+      expect(b.isLinked(LinkApp.skin), isTrue);
+      expect(b.isLinked(LinkApp.storybook), isFalse);
+      expect(phone.blocked, contains('com.aryavedics.storybook'));
+      // and once linked, it stays so
+      await b.setLinked(LinkApp.storybook, true);
+      final again = bridge(LinkApp.lifestyle);
+      await again.load();
+      expect(again.isLinked(LinkApp.storybook), isTrue);
+    });
+
+    test('is linked for someone who connected all', () async {
+      SharedPreferences.setMockInitialValues(
+        saved(['sun'], known: ['skin', 'sun'], all: true),
+      );
+      final b = bridge(LinkApp.lifestyle);
+      await b.load();
+      expect(b.isLinked(LinkApp.storybook), isTrue);
+      expect(b.isLinked(LinkApp.sun), isFalse);
+    });
+
+    test('a list from before this was kept', () async {
+      // only Véda linked, before Kitchen and the rest
+      SharedPreferences.setMockInitialValues(
+        saved(['routine', 'sun', 'sleep', 'hair', 'learn']),
+      );
+      var b = bridge(LinkApp.lifestyle);
+      await b.load();
+      expect(b.others.where(b.isLinked), [LinkApp.skin]);
+      // only Kitchen linked, when Pantry was the newest
+      SharedPreferences.setMockInitialValues(
+        saved([
+          'skin',
+          'routine',
+          'sun',
+          'sleep',
+          'hair',
+          'learn',
+          'garden',
+          'pantry',
+        ]),
+      );
+      b = bridge(LinkApp.lifestyle);
+      await b.load();
+      expect(b.others.where(b.isLinked), [LinkApp.kitchen]);
+      // everything connected
+      SharedPreferences.setMockInitialValues(saved([]));
+      b = bridge(LinkApp.lifestyle);
+      await b.load();
+      expect(b.others.every(b.isLinked), isTrue);
+    });
+  });
+
   test('the switches are remembered', () async {
     final b = bridge(LinkApp.sun);
     await b.load();

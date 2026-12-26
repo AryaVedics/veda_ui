@@ -314,6 +314,7 @@ void main() {
         await put('veda-sun-backup-2026-12-01.vedabackup'),
         await put('veda-sun-export.json'),
         await put('summary-2026-12-01.pdf'),
+        await put('skin-summary-2026-12-01.pdf'),
         await put('share_plus/a.vedabackup'),
         await put('file_picker/1/b.vedabackup'),
       ];
