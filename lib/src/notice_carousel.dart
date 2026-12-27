@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_colors.dart';
 import 'backup.dart' show BackupController;
 import 'mini_ring.dart';
+import 'scroll_message.dart';
 import 'ui_scale.dart';
 
 /// How long a message stays after it is first shown.
@@ -296,12 +297,15 @@ class _NoticeCarouselState extends State<NoticeCarousel> {
             key: Key('notice-${m.id}'),
             behavior: HitTestBehavior.opaque,
             onTap: m.onTap == null ? null : () => m.onTap!(context),
-            child: Text(
-              m.text,
-              style: TextStyle(
-                fontSize: compact ? 10.5 : 11.5,
-                color: colors.textSecondary,
-                height: compact ? 1.3 : 1.4,
+            child: ScrollMessage(
+              key: ValueKey(m.id),
+              child: Text(
+                m.text,
+                style: TextStyle(
+                  fontSize: compact ? 10.5 : 11.5,
+                  color: colors.textSecondary,
+                  height: compact ? 1.3 : 1.4,
+                ),
               ),
             ),
           ),

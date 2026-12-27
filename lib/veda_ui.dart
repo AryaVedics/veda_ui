@@ -50,6 +50,7 @@ export 'src/learn_read.dart';
 export 'src/learn_saved.dart';
 export 'src/learn_share.dart';
 export 'src/notice_carousel.dart';
+export 'src/scroll_message.dart';
 export 'src/mini_ring.dart';
 export 'src/month_calendar.dart';
 export 'src/month_picker.dart';
