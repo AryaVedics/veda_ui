@@ -456,7 +456,8 @@ const List<LearnEntry> kLearnEntries = [
         'filters. They are found in many sunscreens, and in some tinted '
         'moisturisers and makeup that list an SPF.',
     why:
-        'Makers add them to block and scatter UV light, so that a '
+        'Makers add them to take in UV light, and scatter a little of it, so '
+        'that a '
         'product can carry an SPF rating.',
     aka: ['Zinc oxide', 'Titanium dioxide'],
   ),
@@ -1135,8 +1136,8 @@ const List<LearnEntry> kLearnEntries = [
     category: LearnCategory.productTypes,
     title: 'Sunscreen',
     body:
-        'A product with filters that absorb or reflect ultraviolet '
-        'light. It comes as lotions, creams, gels, sticks and sprays, '
+        'A product with filters that absorb ultraviolet light. It comes as '
+        'lotions, creams, gels, sticks and sprays, '
         'and its label carries an SPF number.',
   ),
   LearnEntry(
@@ -1694,7 +1695,8 @@ const List<LearnEntry> kLearnEntries = [
     title: 'Chemical or mineral sunscreen',
     body:
         'A mineral sunscreen uses zinc oxide or titanium dioxide, which '
-        'sit on skin and reflect and scatter UV. A chemical sunscreen '
+        'mainly absorb UV, and scatter and reflect a little of it. A chemical '
+        'sunscreen '
         'uses filters that absorb UV and give it off as a little heat. '
         'Many products mix both, and either kind can carry the same SPF '
         'number.',

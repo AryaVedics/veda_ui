@@ -670,7 +670,7 @@ const List<QuizQuestion> kQuizQuestions = [
     'Which product\'s label carries an SPF number?',
     ['Sunscreen', 'Toner', 'Face mask'],
     0,
-    'A sunscreen has filters that absorb or reflect ultraviolet light, and '
+    'A sunscreen has filters that absorb ultraviolet light, and '
         'its label carries an SPF number.',
   ),
   QuizQuestion(
