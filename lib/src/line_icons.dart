@@ -43,6 +43,7 @@ enum VedaIcon {
   eyes,
   storybook,
   mind,
+  music,
   // the tabs inside the apps
   profile,
   notebook,
@@ -92,6 +93,7 @@ VedaIcon? vedaIconForApp(String id) => switch (id) {
   'eyes' => VedaIcon.eyes,
   'storybook' => VedaIcon.storybook,
   'mind' => VedaIcon.mind,
+  'music' => VedaIcon.music,
   _ => null,
 };
 
@@ -267,6 +269,8 @@ class _Pen {
         _storybook();
       case VedaIcon.mind:
         _mind();
+      case VedaIcon.music:
+        _music();
       case VedaIcon.profile:
         _profile();
       case VedaIcon.notebook:
@@ -744,6 +748,19 @@ class _Pen {
     ring(11.4, 12.6, 3.3, 2.4, 5.2);
     dot(11.2, 12.8, 0.9);
     shape(leaf(const Offset(16.4, 7.6), const Offset(21.4, 2.6), width: 2.4));
+  }
+
+  /// Music: a record with the arm resting on it.
+  void _music() {
+    shape(circle(11, 13, 8.4));
+    stroke(circle(11, 13, 3));
+    canvas.drawCircle(const Offset(11, 13), 0.9, _solid);
+    stroke(
+      Path()
+        ..moveTo(20.6, 3.6)
+        ..quadraticBezierTo(21, 9.6, 16.6, 13.4),
+    );
+    canvas.drawCircle(const Offset(20.6, 3.6), 1.4, _solid);
   }
 
   /// Mind: a lotus seen from above, open.
