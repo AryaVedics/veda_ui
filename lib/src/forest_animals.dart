@@ -114,6 +114,7 @@ double youngFaceHeight(ForestAnimal animal) => switch (animal) {
 /// [holding] false leaves out what a full body (forest_bodies.dart) carries
 /// instead: Mei's bamboo, Jarrah's leaf, Tulpar's wings, Bayar's humps,
 /// Thalassa's fins, Nazm's fan, and the edge of Vesna's and Danphe's backs.
+/// [front] turns the four who are drawn from the side to look straight out.
 /// [young] is the face as a baby: bigger eyes, and no mane, horns or beard yet.
 void paintAnimalHead(
   Canvas canvas,
@@ -125,6 +126,7 @@ void paintAnimalHead(
   AnimalMouth mouth = AnimalMouth.smile,
   bool young = false,
   ForestParent? parent,
+  bool front = false,
 }) {
   _mouth = mouth;
   _young = young;
@@ -165,7 +167,7 @@ void paintAnimalHead(
     case ForestAnimal.llama:
       _llama(canvas);
     case ForestAnimal.crane:
-      _crane(canvas);
+      front ? _craneFront(canvas) : _crane(canvas);
     case ForestAnimal.koala:
       _koala(canvas, holding: holding);
     case ForestAnimal.orangutan:
@@ -175,11 +177,11 @@ void paintAnimalHead(
     case ForestAnimal.gorilla:
       _gorilla(canvas);
     case ForestAnimal.dolphin:
-      _dolphin(canvas, holding: holding);
+      front ? _dolphinFront(canvas) : _dolphin(canvas, holding: holding);
     case ForestAnimal.kiwi:
       _kiwi(canvas);
     case ForestAnimal.stork:
-      _stork(canvas, holding: holding);
+      front ? _storkFront(canvas) : _stork(canvas, holding: holding);
     case ForestAnimal.capybara:
       _capybara(canvas);
     case ForestAnimal.camel:
@@ -189,7 +191,9 @@ void paintAnimalHead(
     case ForestAnimal.falcon:
       _falcon(canvas);
     case ForestAnimal.monal:
-      _monal(canvas, holding: holding);
+      front
+          ? _monalFront(canvas, holding: holding)
+          : _monal(canvas, holding: holding);
     case ForestAnimal.onager:
       _onager(canvas);
     case ForestAnimal.jaguar:
@@ -2272,6 +2276,335 @@ void _monal(Canvas canvas, {bool holding = true}) {
   _disc(canvas, const Offset(0.22, -0.42), 0.17, blue);
   _bigEye(canvas, const Offset(0.23, -0.42), 0.1);
   _oval(canvas, const Offset(0.1, -0.16), 0.2, 0.11, const Color(0xAAFFA08F));
+  canvas.restore();
+}
+
+/// Sora looking straight out: the same red crown and dark throat, with the
+/// long beak seen end on.
+void _craneFront(Canvas canvas) {
+  canvas.save();
+  canvas.translate(0, -0.02);
+  canvas.scale(0.82);
+  final white = Color(_young ? 0xFFE3B277 : 0xFFFBFBF8);
+  final black = Color(_young ? 0xFFC48F55 : 0xFF2E2D33);
+  _frontNeck(canvas, white);
+  final long = _young ? 0.6 : 1.12;
+  // the dark band runs down the front of the neck, narrowing to a point
+  canvas.drawPath(
+    Path()
+      ..moveTo(-0.17, -0.02)
+      ..cubicTo(-0.13, long * 0.35, -0.11, long * 0.7, 0, long)
+      ..cubicTo(0.11, long * 0.7, 0.13, long * 0.35, 0.17, -0.02)
+      ..close(),
+    _fill(black),
+  );
+  _disc(canvas, const Offset(0, -0.34), 0.46, white);
+  // black throat and cheeks
+  _oval(canvas, const Offset(0, -0.05), 0.66, 0.38, black);
+  // the red crown
+  _oval(
+    canvas,
+    const Offset(0, -0.71),
+    0.5,
+    0.2,
+    Color(_young ? 0xFFC48F55 : 0xFFD83A3A),
+  );
+  _endOnBeak(
+    canvas,
+    top: -0.32,
+    tip: _young ? 0.0 : 0.2,
+    half: 0.1,
+    color: const Color(0xFFE6CF8E),
+    line: const Color(0xFFB59F62),
+  );
+  for (final s in [-1.0, 1.0]) {
+    final eye = Offset(s * 0.2, -0.4);
+    if (_young) {
+      _bigEye(canvas, eye, 0.075);
+      continue;
+    }
+    _disc(canvas, eye, 0.075, _ink);
+    _disc(canvas, eye + const Offset(-0.02, -0.03), 0.028, Colors.white);
+  }
+  canvas.restore();
+}
+
+/// Vesna looking straight out, her red beak seen end on.
+void _storkFront(Canvas canvas) {
+  canvas.save();
+  canvas.scale(0.88);
+  const white = Color(0xFFFBFBF8);
+  _frontNeck(canvas, white);
+  _disc(canvas, const Offset(0, -0.32), 0.47, white);
+  _endOnBeak(
+    canvas,
+    top: -0.34,
+    tip: _young ? 0.02 : 0.32,
+    half: 0.12,
+    color: Color(_young ? 0xFF5A5560 : 0xFFE0523A),
+    line: Color(_young ? 0xFF3F3B45 : 0xFFBF3F2C),
+  );
+  for (final s in [-1.0, 1.0]) {
+    final eye = Offset(s * 0.21, -0.4);
+    if (_young) {
+      _bigEye(canvas, eye, 0.08);
+    } else {
+      _disc(canvas, eye, 0.08, _ink);
+      _disc(canvas, eye + const Offset(-0.02, -0.03), 0.03, Colors.white);
+    }
+    _oval(canvas, Offset(s * 0.3, -0.18), 0.18, 0.11, _blush);
+  }
+  canvas.restore();
+}
+
+/// A slim neck, widening softly into the chest. A chick's is hardly there yet.
+void _frontNeck(Canvas canvas, Color color) {
+  final end = _young ? 0.66 : 1.12;
+  canvas.drawPath(
+    Path()
+      ..moveTo(-0.23, -0.1)
+      ..cubicTo(-0.18, end * 0.4, -0.2, end * 0.66, -0.34, end * 0.98)
+      ..quadraticBezierTo(0, end * 1.3, 0.34, end * 0.98)
+      ..cubicTo(0.2, end * 0.66, 0.18, end * 0.4, 0.23, -0.1)
+      ..close(),
+    _fill(color),
+  );
+}
+
+/// A long, straight beak pointing at us and a little down.
+void _endOnBeak(
+  Canvas canvas, {
+  required double top,
+  required double tip,
+  required double half,
+  required Color color,
+  required Color line,
+}) {
+  final long = tip - top;
+  canvas.drawPath(
+    Path()
+      ..moveTo(0, top)
+      ..cubicTo(
+        half * 0.9,
+        top,
+        half * 1.15,
+        top + long * 0.2,
+        half,
+        top + long * 0.36,
+      )
+      ..cubicTo(half * 0.8, top + long * 0.66, half * 0.4, tip, 0, tip)
+      ..cubicTo(
+        -half * 0.4,
+        tip,
+        -half * 0.8,
+        top + long * 0.66,
+        -half,
+        top + long * 0.36,
+      )
+      ..cubicTo(-half * 1.15, top + long * 0.2, -half * 0.9, top, 0, top)
+      ..close(),
+    _fill(color),
+  );
+  // where the two halves meet
+  canvas.drawPath(
+    Path()
+      ..moveTo(-half * 0.92, top + long * 0.42)
+      ..quadraticBezierTo(0, top + long * 0.62, half * 0.92, top + long * 0.42),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.025
+      ..strokeCap = StrokeCap.round
+      ..color = line,
+  );
+}
+
+/// Thalassa looking straight out, with an eye at each side of her round head
+/// and her beak towards us.
+void _dolphinFront(Canvas canvas) {
+  canvas.save();
+  canvas.translate(0, 0.1);
+  canvas.scale(0.94);
+  const blue = Color(0xFF6FA2C8);
+  const spray = Color(0xFFCFE6F3);
+  for (final (at, r) in const [
+    (Offset(0.02, -1.0), 0.07),
+    (Offset(0.28, -1.12), 0.055),
+    (Offset(-0.24, -1.1), 0.05),
+  ]) {
+    _disc(canvas, at, r, spray);
+  }
+  _oval(canvas, const Offset(0, -0.02), 1.64, 1.5, blue);
+  // the pale lower jaw, then the beak over it
+  _oval(canvas, const Offset(0, 0.44), 0.78, 0.5, const Color(0xFFEAF3F8));
+  _oval(canvas, const Offset(0, 0.24), 0.9, 0.5, const Color(0xFF84B3D4));
+  // the broad, curved smile
+  if (_mouth == AnimalMouth.open || _mouth == AnimalMouth.laugh) {
+    canvas.save();
+    canvas.translate(0, 0.28);
+    canvas.scale(1.5);
+    _smile(canvas, 0);
+    canvas.restore();
+  } else {
+    final down = _mouth == AnimalMouth.frown;
+    canvas.drawPath(
+      down
+          ? (Path()
+              ..moveTo(-0.24, 0.4)
+              ..quadraticBezierTo(0, 0.22, 0.24, 0.4))
+          : (Path()
+              ..moveTo(-0.34, 0.28)
+              ..quadraticBezierTo(0, 0.52, 0.34, 0.28)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.04
+        ..strokeCap = StrokeCap.round
+        ..color = _ink,
+    );
+  }
+  for (final s in [-1.0, 1.0]) {
+    _bigEye(canvas, Offset(s * 0.5, -0.14), 0.115);
+    _oval(canvas, Offset(s * 0.58, 0.12), 0.2, 0.12, _blush);
+  }
+  canvas.restore();
+}
+
+/// Danphe looking straight out: the same shining head, with its crest fanned
+/// both ways, over a bib of neck feathers that runs from fire to gold.
+void _monalFront(Canvas canvas, {bool holding = true}) {
+  canvas.save();
+  canvas.translate(0, 0.06);
+  canvas.scale(0.84);
+  const blue = Color(0xFF3F7FE0);
+  if (holding) {
+    _oval(canvas, const Offset(0, 1.0), 1.56, 0.7, const Color(0xFF6A55D6));
+  }
+  // the pale collar, showing under a hem of rounded feathers
+  Path bib(double grow) {
+    final path = Path()
+      ..moveTo(-0.36 - grow, -0.2)
+      ..cubicTo(-0.34 - grow, 0.12, -0.5 - grow, 0.24, -0.5 - grow, 0.5);
+    const hem = 6;
+    final w = (1 + grow * 2) / hem;
+    double y(int i) => 0.5 + grow + 0.24 * math.sin(math.pi * i / hem);
+    for (var i = 1; i <= hem; i++) {
+      path.quadraticBezierTo(
+        -0.5 - grow + w * (i - 0.5),
+        (y(i - 1) + y(i)) / 2 + 0.13,
+        -0.5 - grow + w * i,
+        y(i),
+      );
+    }
+    return path
+      ..cubicTo(0.5 + grow, 0.24, 0.34 + grow, 0.12, 0.36 + grow, -0.2)
+      ..close();
+  }
+
+  canvas.drawPath(bib(0.055), _fill(Color(_mum ? 0xFFC7A67C : 0xFF9CC9B8)));
+  const box = Rect.fromLTRB(-0.6, -0.2, 0.6, 0.84);
+  canvas.drawPath(
+    bib(0),
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: _mum
+            ? const [Color(0xFFF6EDDC), Color(0xFFD9BE98), Color(0xFFA98459)]
+            : const [Color(0xFFC92F2F), Color(0xFFEE7A2B), Color(0xFFF4C542)],
+        stops: const [0.28, 0.6, 0.95],
+      ).createShader(box),
+  );
+  // the feathers of the neck, only hinted at
+  final hint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = 0.022
+    ..color = const Color(0x55FFF0C8);
+  for (final (y, xs) in const [
+    (0.3, [-0.2, 0.0, 0.2]),
+    (0.44, [-0.3, -0.1, 0.1, 0.3]),
+    (0.58, [-0.2, 0.0, 0.2]),
+  ]) {
+    for (final x in xs) {
+      canvas.drawArc(
+        Rect.fromCenter(center: Offset(x, y), width: 0.16, height: 0.13),
+        0.3,
+        math.pi - 0.6,
+        false,
+        hint,
+      );
+    }
+  }
+  // the crest: the same stems and paddles, fanned to both sides
+  final stem = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = 0.035
+    ..color = Color(_mum ? 0xFF7A5738 : 0xFF1F8C64);
+  for (final (root, bend, tip) in const [
+    (Offset(-0.18, -0.82), Offset(-0.24, -1.0), Offset(-0.46, -1.08)),
+    (Offset(0.18, -0.82), Offset(0.24, -1.0), Offset(0.46, -1.08)),
+    (Offset(-0.09, -0.86), Offset(-0.1, -1.1), Offset(-0.25, -1.24)),
+    (Offset(0.09, -0.86), Offset(0.1, -1.1), Offset(0.25, -1.24)),
+    (Offset(0, -0.86), Offset(0.02, -1.1), Offset(0, -1.32)),
+  ]) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(root.dx, root.dy)
+        ..quadraticBezierTo(bend.dx, bend.dy, tip.dx, tip.dy),
+      stem,
+    );
+    _oval(
+      canvas,
+      tip,
+      0.2,
+      0.11,
+      Color(_mum ? 0xFF94704A : 0xFF39C486),
+      tilt: (tip - bend).direction,
+    );
+  }
+  // a touch of teal where the head meets the neck
+  _oval(
+    canvas,
+    const Offset(0, 0.02),
+    0.74,
+    0.32,
+    Color(_mum ? 0xFFF6EDDC : 0xFF2FA8A0),
+  );
+  // the round head, shining
+  final ball = Rect.fromCircle(center: const Offset(0, -0.38), radius: 0.54);
+  canvas.drawOval(
+    ball,
+    Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.2, -0.55),
+        radius: 1,
+        colors: _mum
+            ? const [Color(0xFFC79D70), Color(0xFF9C7449), Color(0xFF7A5738)]
+            : const [Color(0xFF6FE7A0), Color(0xFF1F9C6E), Color(0xFF137066)],
+        stops: const [0, 0.55, 1],
+      ).createShader(ball),
+  );
+  for (final s in [-1.0, 1.0]) {
+    // the bright blue skin round each eye, and the eye itself
+    _disc(canvas, Offset(s * 0.25, -0.4), 0.17, blue);
+    _bigEye(canvas, Offset(s * 0.24, -0.4), 0.1);
+    _oval(canvas, Offset(s * 0.34, -0.15), 0.18, 0.1, const Color(0xCCFFA08F));
+  }
+  // the short, curved bill, seen end on
+  canvas.drawPath(
+    _smoothShape(const [
+      Offset(0, -0.33),
+      Offset(0.11, -0.25),
+      Offset(0.09, -0.1),
+      Offset(0, 0.03),
+      Offset(-0.09, -0.1),
+      Offset(-0.11, -0.25),
+    ]),
+    _fill(const Color(0xFFD9D3C2)),
+  );
+  for (final s in [-1.0, 1.0]) {
+    _disc(canvas, Offset(s * 0.045, -0.23), 0.014, const Color(0xFF8F8672));
+  }
   canvas.restore();
 }
 

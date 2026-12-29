@@ -35,7 +35,10 @@ double _parentSize(ForestAnimal animal, ForestParent who) {
 }
 
 _Coat _parentCoat(ForestAnimal animal, _Coat c) =>
-    _parentCoats[(animal, _parent!)] ??= switch ((animal, _parent!)) {
+    _parentCoats[(animal, _parent!)] ??= _makeParentCoat(animal, c);
+
+_Coat _makeParentCoat(ForestAnimal animal, _Coat c) =>
+    switch ((animal, _parent!)) {
       (ForestAnimal.lion, ForestParent.mum) => c.like(lift: 0.02),
       (ForestAnimal.peacock, ForestParent.mum) => c.like(
         torso: const Color(0xFF94714F),
@@ -102,6 +105,8 @@ void _motherly(Canvas canvas, ForestAnimal animal, _Coat coat, bool special) {
     final (crown, size) = _crown(animal, special);
     final spot = coat.sideFace
         ? crown + Offset(-0.24, 0.1) * size
+        : coat.smallFace
+        ? crown + const Offset(0.27, -0.03)
         : Offset(0.5 * size + 0.04, crown.dy + 0.2 * size);
     final (petal, heart) = const [
       (Color(0xFFF7A1B5), Color(0xFFFFE38A)),

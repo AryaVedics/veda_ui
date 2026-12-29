@@ -3,7 +3,22 @@
 // wears the outfit, so it goes with every pose, pair and baby.
 part of 'forest_bodies.dart';
 
-enum ForestOutfit { none, winter, diwali, birthday, santa }
+enum ForestOutfit {
+  none,
+  winter,
+  diwali,
+  birthday,
+  santa,
+  graduate,
+  wedding,
+  doctor,
+  chef,
+  farmer,
+  postie,
+  astronaut,
+  hero,
+  witch,
+}
 
 // set only while someone dressed is being painted
 ForestOutfit _outfit = ForestOutfit.none;
@@ -40,8 +55,12 @@ void paintForestDressed(ForestOutfit outfit, void Function() paint) {
   ForestAnimal.owl => (const Offset(0, -0.84), 0.9),
   ForestAnimal.fox => (const Offset(0, -0.72), 0.8),
   ForestAnimal.llama => (const Offset(0, -0.74), 0.72),
+  ForestAnimal.crane when _front => (const Offset(0, -0.6), 0.58),
+  ForestAnimal.stork when _front => (const Offset(0, -0.62), 0.6),
+  ForestAnimal.dolphin when _front => (const Offset(0, -0.56), 0.92),
   ForestAnimal.crane => (const Offset(-0.44, -0.58), 0.56),
   ForestAnimal.stork => (const Offset(-0.32, -0.6), 0.58),
+  ForestAnimal.monal when _front => (const Offset(0, -0.62), 0.66),
   ForestAnimal.monal => (const Offset(-0.2, -0.6), 0.62),
   ForestAnimal.dolphin => (const Offset(-0.32, -0.54), 0.92),
   ForestAnimal.koala => (const Offset(0, -0.62), 0.92),
@@ -72,6 +91,7 @@ void _onHead(Canvas canvas, ForestAnimal animal, _Coat coat, bool special) {
   canvas.translate(at.dx, 0.9 * (1 - face) + at.dy * face + low);
   canvas.rotate(coat.sideFace ? -0.2 : 0);
   canvas.scale(size);
+  if (_moreHats(canvas, animal)) return canvas.restore();
   final (wool, trim) = _wool(animal);
   if (_outfit == ForestOutfit.santa) {
     final hat = Path()
@@ -161,11 +181,7 @@ void _onHead(Canvas canvas, ForestAnimal animal, _Coat coat, bool special) {
 /// What hangs round the neck, drawn before the head so the chin is over it.
 void _aroundNeck(Canvas canvas, ForestAnimal animal, _Coat coat, Offset head) {
   final old = _elder != null && !_small;
-  if (!old &&
-      _outfit != ForestOutfit.winter &&
-      _outfit != ForestOutfit.diwali) {
-    return;
-  }
+  if (!old && !_collared) return;
   // from the head to the shoulders, however long the chin
   final chin =
       head.dy + (_small ? 0.7 * coat.headScale : 0.72 + coat.lift * 0.9);
@@ -179,7 +195,7 @@ void _aroundNeck(Canvas canvas, ForestAnimal animal, _Coat coat, Offset head) {
     _shawl(canvas, coat.width * 0.4);
   } else if (_outfit == ForestOutfit.winter) {
     _scarf(canvas, animal, coat.width * 0.42);
-  } else {
+  } else if (!_moreNeckwear(canvas, coat.width * 0.36, 0.62)) {
     _garland(canvas, coat.width * 0.36, 0.62);
   }
   canvas.restore();
@@ -187,16 +203,15 @@ void _aroundNeck(Canvas canvas, ForestAnimal animal, _Coat coat, Offset head) {
 
 void _aroundLongNeck(Canvas canvas, ForestAnimal animal) {
   final old = _elder != null && !_small;
-  if (!old &&
-      _outfit != ForestOutfit.winter &&
-      _outfit != ForestOutfit.diwali) {
-    return;
-  }
+  if (!old && !_collared) return;
   final (at, w) = switch (animal) {
+    ForestAnimal.crane when _front => (const Offset(0, 0.42), 0.2),
+    ForestAnimal.stork when _front => (const Offset(0, 0.4), 0.21),
     ForestAnimal.crane => (const Offset(-0.33, 0.36), 0.25),
     ForestAnimal.stork => (const Offset(-0.33, 0.3), 0.27),
     // his neck is painted along with his face
     ForestAnimal.peacock => (const Offset(0, 0.74), 0.32),
+    ForestAnimal.monal when _front => (const Offset(0, 0.3), 0.4),
     _ => (const Offset(-0.2, 0.36), 0.34),
   };
   canvas.save();
@@ -205,7 +220,7 @@ void _aroundLongNeck(Canvas canvas, ForestAnimal animal) {
     _shawl(canvas, w);
   } else if (_outfit == ForestOutfit.winter) {
     _scarf(canvas, animal, w);
-  } else {
+  } else if (!_moreNeckwear(canvas, w, 0.42)) {
     _garland(canvas, w, 0.42);
   }
   canvas.restore();

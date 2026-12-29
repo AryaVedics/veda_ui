@@ -16,7 +16,11 @@ part 'forest_back_view.dart';
 part 'forest_days.dart';
 part 'forest_elders.dart';
 part 'forest_flight.dart';
+part 'forest_fronts.dart';
 part 'forest_fun.dart';
+part 'forest_jobs.dart';
+part 'forest_love.dart';
+part 'forest_moments.dart';
 part 'forest_monal.dart';
 part 'forest_music.dart';
 part 'forest_outfits.dart';
@@ -25,6 +29,8 @@ part 'forest_pairs.dart';
 part 'forest_parents.dart';
 part 'forest_poses.dart';
 part 'forest_stories.dart';
+part 'forest_summer.dart';
+part 'forest_table.dart';
 
 const _ink = Color(0xFF2A211C);
 
@@ -80,6 +86,8 @@ class ForestPose {
     this.armsBehind = false,
     this.gait,
     this.fast = false,
+    this.front = false,
+    this.dangle,
   });
 
   final Offset handL, handR, footL, footR;
@@ -138,6 +146,14 @@ class ForestPose {
 
   /// For a friend drawn side-on: -1 looks left, 1 right, whatever the arms do.
   final double? face;
+
+  /// Turns Danphe, Sora, Vesna or Thalassa, who are otherwise drawn side-on, to
+  /// look straight out. The other friends take no notice of it.
+  final bool front;
+
+  /// Sitting on an edge at the ground line with the legs hanging over it, -1 to
+  /// 1 through a slow swing of the feet. Birds hold on with their claws.
+  final double? dangle;
 
   double get torsoY => sitting ? -0.62 : -0.86;
   double get headY => sitting ? -1.6 : -1.86;
@@ -519,6 +535,8 @@ class _Coat {
     double? lift,
     _Back? back,
     bool? shines,
+    _Marks? marks,
+    Color? fluff,
   }) => _Coat(
     torso: torso ?? this.torso,
     belly: belly ?? this.belly,
@@ -538,12 +556,12 @@ class _Coat {
     socks: socks,
     plainSoles: plainSoles,
     goesBehind: goesBehind,
-    marks: marks,
+    marks: marks ?? this.marks,
     tail: tail,
     tip: tip ?? this.tip,
     feet: feet,
     back: back ?? this.back,
-    fluff: fluff,
+    fluff: this.fluff == null ? null : fluff ?? this.fluff,
     floats: floats,
     flippers: flippers,
     shines: shines ?? this.shines,
@@ -552,7 +570,13 @@ class _Coat {
     profile: profile,
   );
 
-  bool get sideFace => feet == _Feet.fins || profile != null;
+  /// Sora, Vesna and Thalassa. Danphe from the front is built like the others.
+  bool get drawnSideOn => feet == _Feet.fins || profile != null;
+
+  bool get sideFace => !_front && drawnSideOn;
+
+  /// Sora's or Vesna's small round face, from the front.
+  bool get smallFace => _front && profile != null;
 
   bool get hoofed => feet == _Feet.hooves || feet == _Feet.cloven;
 }
@@ -1039,6 +1063,38 @@ const _coats = {
   ),
 };
 
+/// Danphe seen from the front. The body is built like the other upright birds.
+const _monalFrontCoat = _Coat(
+  torso: Color(0xFF6A55D6),
+  belly: Color(0xFF453A9E),
+  limb: Color(0xFF3F7FE0),
+  edge: Color(0xFF2F62B8),
+  paw: Color(0xFF2FA8A0),
+  pad: Color(0xFFC9B48C),
+  eye: Offset(0.202, -0.276),
+  lid: Color(0xFF3F7FE0),
+  feet: _Feet.claws,
+  lidSize: 0.135,
+  lashWidth: 0.08,
+  lift: 0.06,
+  headScale: 1.2,
+  goesBehind: true,
+  shines: true,
+  tail: _Tail.feathers,
+  tip: Color(0xFFC77B3A),
+);
+
+bool _front = false;
+
+T _facingFront<T>(T Function() draw) {
+  _front = true;
+  try {
+    return draw();
+  } finally {
+    _front = false;
+  }
+}
+
 bool hasForestBody(ForestAnimal animal) => _coats.containsKey(animal);
 
 /// The middle of the face, for placing speech bubbles and the like.
@@ -1052,6 +1108,11 @@ Offset forestHeadAt(
   if (baby && !_small) {
     return _asBaby(
       () => forestHeadAt(ground, radius * _babySize, pose, animal: animal),
+    );
+  }
+  if (_turnsToFront(animal, pose)) {
+    return _facingFront(
+      () => forestHeadAt(ground, radius, pose, animal: animal, baby: baby),
     );
   }
   final coat = _coats.containsKey(animal) ? _coatOf(animal!) : null;
@@ -1103,6 +1164,21 @@ void paintForestFriend(
       ),
     );
   }
+  if (_turnsToFront(animal, pose)) {
+    return _facingFront(
+      () => paintForestFriend(
+        canvas,
+        animal,
+        ground,
+        radius,
+        special: special,
+        pose: pose,
+        happy: happy,
+        held: held,
+        baby: baby,
+      ),
+    );
+  }
   final coat = _coatOf(animal);
   canvas.save();
   canvas.translate(ground.dx, ground.dy);
@@ -1129,20 +1205,34 @@ void paintForestFriend(
   canvas.rotate(pose.lean);
   if (coat.floats && pose.footR.dy < -0.2) canvas.translate(0, -0.2);
   if (coat.feet == _Feet.fins) {
-    _finned(canvas, animal, coat, pose, happy: happy, held: held);
+    (_front ? _finnedFront : _finned)(
+      canvas,
+      animal,
+      coat,
+      pose,
+      happy: happy,
+      held: held,
+    );
     canvas.restore();
     return;
   }
 
   if (coat.profile != null) {
-    _longNecked(canvas, animal, coat, pose, happy: happy, held: held);
+    (_front ? _longNeckedFront : _longNecked)(
+      canvas,
+      animal,
+      coat,
+      pose,
+      happy: happy,
+      held: held,
+    );
     canvas.restore();
     return;
   }
 
   canvas.save();
   if (pose.tailLeft) canvas.scale(-1, 1);
-  _tail(canvas, coat, pose);
+  _tail(canvas, _furOf(animal), pose);
   canvas.restore();
   if (pose.turn != 0) {
     _sideBody(canvas, coat, pose);
@@ -1160,14 +1250,20 @@ void paintForestFriend(
     _knees(canvas, coat);
   } else if (pose.sitting && pose.crossed) {
     _crossedLegs(canvas, coat);
+  } else if (pose.sitting && pose.dangle != null && coat.feet != _Feet.claws) {
+    _hangingLeg(canvas, coat, -1, pose.dangle!);
+    _hangingLeg(canvas, coat, 1, -pose.dangle!);
   } else if (pose.sitting) {
     _sole(canvas, coat, -1);
     _sole(canvas, coat, 1);
   }
 
   // a raised arm goes over the cheek or ear, a lowered one tucks under the chin
-  final raisedL = pose.armsInFront || pose.handL.dy < pose.headY + 0.75;
-  final raisedR = pose.armsInFront || pose.handR.dy < pose.headY + 0.75;
+  // (Danphe's neck feathers lie over the shoulders of a wing held out wide)
+  bool raised(Offset hand) =>
+      pose.armsInFront ||
+      hand.dy < pose.headY + 0.75 && !(_front && hand.dx.abs() > 0.8);
+  final raisedL = raised(pose.handL), raisedR = raised(pose.handR);
   if (held == null && !pose.armsBehind) {
     if (!raisedL) _arm(canvas, coat, -1, pose.handL, pose);
     if (!raisedR) _arm(canvas, coat, 1, pose.handR, pose);
@@ -1194,7 +1290,10 @@ void _head(
 }) {
   canvas.save();
   final coat = _coatOf(animal), at = _headAt(coat, pose);
-  final neck = coat.profile != null || animal == ForestAnimal.peacock;
+  final neck =
+      coat.profile != null ||
+      _front && animal == ForestAnimal.monal ||
+      animal == ForestAnimal.peacock;
   if (!neck) _aroundNeck(canvas, animal, coat, at);
   canvas.translate(at.dx, at.dy + 0.6);
   canvas.rotate(pose.headTilt);
@@ -1212,6 +1311,7 @@ void _head(
     holding: false,
     young: _small,
     parent: _small ? null : _parent,
+    front: _front,
     mouth: switch (pose.mood) {
       ForestMood.wide ||
       ForestMood.yawn ||
@@ -1916,6 +2016,7 @@ Paint _stroke(Color c, double w) => Paint()
   ..color = c;
 
 void _torso(Canvas canvas, _Coat coat, double y) {
+  if (coat.shines) return _shiningFront(canvas, Offset(0, y), coat.width);
   final shape = Path()
     ..addOval(
       Rect.fromCenter(center: Offset(0, y), width: coat.width, height: 1.18),
@@ -2094,6 +2195,7 @@ void _rosette(Canvas canvas, Offset at, double r, Color c) {
 }
 
 void _leg(Canvas canvas, _Coat coat, double s, Offset foot) {
+  if (coat.shines) return _shiningLeg(canvas, Offset(s * 0.26, -0.46), foot);
   if (coat.feet == _Feet.claws) {
     canvas.drawLine(Offset(s * 0.26, -0.5), foot, _stroke(coat.pad, 0.12));
     return _claw(canvas, coat, foot);
@@ -2211,6 +2313,42 @@ void _sole(Canvas canvas, _Coat coat, double s) {
   for (final (x, y) in [(-0.12, -0.07), (0.0, -0.12), (0.12, -0.07)]) {
     _oval(canvas, at + Offset(x, y), 0.08, 0.08, coat.pad);
   }
+}
+
+/// A leg over the edge the friend sits on: the knee toward us, the shin down
+/// from it, the foot coming up a little as it swings.
+void _hangingLeg(Canvas canvas, _Coat coat, double s, double swing) {
+  final thick = coat.leg - 0.02;
+  final knee = Offset(s * 0.38, -0.12);
+  final foot = Offset(s * (0.4 + 0.04 * swing), 0.62 - 0.1 * swing);
+  final ankle = foot + const Offset(0, -0.1);
+  canvas.drawLine(knee, ankle, _stroke(coat.edge, thick + 0.05));
+  canvas.drawLine(knee, ankle, _stroke(coat.limb, thick));
+  if (coat.marks == _Marks.stripes) {
+    for (final y in [0.2, 0.34]) {
+      canvas.drawLine(
+        Offset(knee.dx - thick * 0.3, y),
+        Offset(knee.dx + thick * 0.3, y),
+        _stroke(_ink, 0.055),
+      );
+    }
+  }
+  // the thigh, end on, with the light on top of the knee
+  _oval(canvas, knee, 0.53, 0.47, coat.edge);
+  _oval(canvas, knee, 0.48, 0.42, coat.limb);
+  _oval(
+    canvas,
+    knee + const Offset(0, -0.08),
+    0.3,
+    0.15,
+    Color.lerp(coat.limb, Colors.white, 0.22)!,
+  );
+  if (coat.socks) canvas.drawCircle(ankle, thick / 2, _fill(coat.paw));
+  final at = foot + Offset(s * 0.03, 0);
+  if (coat.hoofed) return _hoof(canvas, coat, at);
+  _oval(canvas, at, thick + 0.13, 0.33, coat.edge);
+  _oval(canvas, at, thick + 0.08, 0.28, coat.paw);
+  if (coat.nails) _nails(canvas, at + const Offset(0, 0.05));
 }
 
 /// Legs folded in front, as in meditation: the knees out to the sides and the
@@ -2387,6 +2525,8 @@ void _tail(Canvas canvas, _Coat coat, ForestPose pose) {
           );
         }
       }
+    case _Tail.feathers when coat.shines:
+      _shiningTail(canvas, y);
     case _Tail.feathers:
       for (final turn in [0.95, 0.65, 0.35]) {
         canvas.save();

@@ -61,6 +61,7 @@ ForestPose _fitted(_Coat coat, ForestPose pose) {
       handR: face > 0 ? const Offset(0.66, -0.66) : const Offset(-0.44, -1.2),
       headTilt: 0.1 * face,
       sitting: pose.sitting,
+      dangle: pose.dangle,
       mood: pose.mood,
     );
   }
@@ -71,6 +72,7 @@ ForestPose _fitted(_Coat coat, ForestPose pose) {
       handR: face > 0 ? const Offset(0.66, -0.66) : const Offset(-0.5, -0.8),
       headTilt: -0.08 * face,
       sitting: pose.sitting,
+      dangle: pose.dangle,
       mood: pose.mood,
     );
   }
@@ -187,7 +189,9 @@ void _feeling(Canvas canvas, _Coat coat, bool special, ForestMood mood) {
   for (final s in coat.sideFace ? [1.0] : [-1.0, 1.0]) {
     final at = Offset(s * eye.dx, eye.dy);
     final inner = -s; // towards the nose
-    final up = coat.marks == _Marks.band ? 0.34 : size + 0.09;
+    final up = coat.marks == _Marks.band
+        ? 0.34
+        : size + (_front && coat.profile != null ? 0.03 : 0.09);
     if (mood == ForestMood.thinking || mood == ForestMood.gazing) {
       // small dark eyes look up and aside; the great ones stay as they are
       if (coat.lidSize < 0.14 && coat.lash == _ink && !coat.sideFace) {
@@ -240,9 +244,10 @@ void _feeling(Canvas canvas, _Coat coat, bool special, ForestMood mood) {
       );
       continue;
     }
-    if (coat.sideFace) {
+    if (coat.drawnSideOn) {
       // half a frown is hard to read on one eye: closed, with a tear
       _happyEyes(canvas, coat, special, calm: true);
+      if (s < 0) continue;
       final drop = at + Offset(-0.02, coat.lidSize + 0.05);
       canvas.drawPath(
         Path()

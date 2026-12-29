@@ -357,3 +357,66 @@ void _shiningBody(Canvas canvas, Size size) {
   }
   canvas.restore();
 }
+
+/// His body from the front, the breast darker towards the feet.
+void _shiningFront(Canvas canvas, Offset middle, double width) {
+  final rect = Rect.fromCenter(center: middle, width: width, height: 1.18);
+  canvas.drawOval(
+    rect,
+    Paint()
+      ..shader = const RadialGradient(
+        center: Alignment(0, -0.75),
+        radius: 1.05,
+        colors: [Color(0xFF8F7BF2), _violet, Color(0xFF453A9E), _indigo],
+        stops: [0, 0.38, 0.78, 1],
+      ).createShader(rect),
+  );
+  canvas.save();
+  canvas.clipPath(Path()..addOval(rect));
+  for (var r = 0; r < 6; r++) {
+    for (var i = -4; i <= 4; i++) {
+      canvas.drawArc(
+        Rect.fromCenter(
+          center:
+              middle +
+              Offset(i * 0.14 + (r.isOdd ? 0.07 : 0), -0.12 + r * 0.115),
+          width: 0.13,
+          height: 0.11,
+        ),
+        0.25,
+        math.pi - 0.5,
+        false,
+        _stroke(const Color(0x40A99BFF), 0.014),
+      );
+    }
+  }
+  canvas.restore();
+}
+
+/// One leg from the front, feathered to the joint.
+void _shiningLeg(Canvas canvas, Offset hip, Offset foot) {
+  _shank(
+    canvas,
+    Path()
+      ..moveTo(hip.dx, hip.dy)
+      ..lineTo(foot.dx, foot.dy),
+    0.12,
+  );
+  _talons(canvas, foot);
+  _thigh(canvas, hip, foot + const Offset(0, 0.06));
+}
+
+/// The rust-coloured tail, fanned behind him and seen from the front.
+void _shiningTail(Canvas canvas, double y) {
+  for (final turn in [0.75, -0.75, 0.38, -0.38, 0.0]) {
+    canvas.save();
+    canvas.translate(0, y - 0.1);
+    canvas.rotate(math.pi / 2 + turn);
+    _plume(canvas, 0.52, 0.22, const [
+      Color(0xFF8A4A1E),
+      Color(0xFFC77B3A),
+      Color(0xFFEBAA63),
+    ], shaft: 0.3);
+    canvas.restore();
+  }
+}

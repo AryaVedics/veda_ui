@@ -29,7 +29,11 @@ const _rim = Color(0xFFD9A93B);
 void _elderly(Canvas canvas, ForestAnimal animal, _Coat coat, bool special) {
   if (_elder == null || _small) return;
   final eye = special ? const Offset(0.5, 0.03) : coat.eye;
-  final r = coat.lidSize > 0.3 ? 0.34 : 0.2;
+  final r = coat.lidSize > 0.3
+      ? 0.34
+      : coat.smallFace
+      ? 0.145
+      : 0.2;
   final sides = coat.sideFace ? [1.0] : [-1.0, 1.0];
   for (final s in sides) {
     final at = Offset(s * eye.dx, eye.dy);

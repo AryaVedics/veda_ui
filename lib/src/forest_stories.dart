@@ -62,9 +62,13 @@ void _strongFeeling(Canvas canvas, _Coat coat, bool special, ForestMood mood) {
     for (final s in sides) {
       final at = coat.sideFace
           ? eye + const Offset(-0.16, 0.26)
+          : coat.smallFace
+          ? Offset(s * (eye.dx + 0.09), eye.dy + 0.17)
           : Offset(s * (eye.dx + 0.17), eye.dy + 0.3);
       canvas.drawOval(
-        Rect.fromCenter(center: at, width: w, height: h),
+        coat.smallFace
+            ? Rect.fromCenter(center: at, width: w * 0.55, height: h * 0.6)
+            : Rect.fromCenter(center: at, width: w, height: h),
         Paint()
           ..color = _blush.withValues(alpha: strength)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.03),

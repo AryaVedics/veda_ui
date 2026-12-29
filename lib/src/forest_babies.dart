@@ -18,7 +18,16 @@ T _asBaby<T>(T Function() draw) {
   }
 }
 
-_Coat _coatOf(ForestAnimal animal) {
+_Coat _coatOf(ForestAnimal animal) => _suited(animal, _furOf(animal));
+
+/// The coat they were born with, whatever they have on.
+_Coat _furOf(ForestAnimal animal) {
+  if (_front) {
+    // not kept with the others, which are filed by friend and seen side-on
+    final coat = _frontCoats[animal]!;
+    if (_small) return _babyCoat(animal, coat);
+    return _parent == null ? coat : _makeParentCoat(animal, coat);
+  }
   final coat = _coats[animal]!;
   if (_small) return _babyCoats[animal] ??= _babyCoat(animal, coat);
   return _parent == null ? coat : _parentCoat(animal, coat);
