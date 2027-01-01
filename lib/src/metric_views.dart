@@ -18,7 +18,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'app_colors.dart';
 import 'data_reveal.dart';
 import 'hud_bars.dart';
-import 'metric_ghost.dart' show petalOffsetDegrees;
+import 'metric_ghost.dart'
+    show petalLabelReach, petalLengthForLabels, petalOffsetDegrees;
 import 'metric_info.dart';
 
 enum MetricStyle { bars, rings, petals }
@@ -899,6 +900,48 @@ class _MetricPetalsPainter extends CustomPainter {
   /// see DataReveal for why these are staggered rather than uniform.
   final List<double> reveals;
 
+  /// Lays out one petal's name and value, and returns the space they take.
+  Size _measure(
+    TextPainter painter,
+    MapEntry<String, double> entry,
+    double shown,
+    double maxLen,
+  ) {
+    // Font size scales with the flower itself (maxLen was tuned against
+    // a ~220px box, where it comes out to ~81) — a box squeezed by a
+    // large system font setting or a short screen shrinks the labels
+    // right along with the petals, instead of holding a fixed pixel
+    // size that no longer leaves room for itself.
+    final labelScale = (maxLen / 81).clamp(0.55, 1.25);
+    // The name is muted, not bold white (2026-09-27) — matching the
+    // Rings view's own already-established split (MetricRingsView: value
+    // white/w600, label muted/regular): the number is the point of each
+    // petal, the name is just there to say which one, and both being
+    // bold white made them compete instead.
+    painter.text = TextSpan(
+      children: [
+        TextSpan(
+          text: '${metricInfoByKey[entry.key]?.name ?? entry.key}\n',
+          style: TextStyle(
+            fontSize: 9.5 * labelScale,
+            color: colors.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        TextSpan(
+          text: (entry.value * shown).toStringAsFixed(0),
+          style: TextStyle(
+            fontSize: 10.5 * labelScale,
+            color: colors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+    painter.layout();
+    return painter.size;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final n = entries.length;
@@ -907,14 +950,21 @@ class _MetricPetalsPainter extends CustomPainter {
     // The label's own clearance (see the reach/labelPos math below) scales
     // with the label itself, not a fixed fraction of maxLen, so this can
     // grow independently of leaving room for the text.
-    final maxLen = math.min(size.width, size.height) * 0.37;
-    const minLen = 0.30;
-    final baseWidth = petalBaseWidth(maxLen, n);
-
+    final fullLen = math.min(size.width, size.height) * 0.37;
     final textPainter = TextPainter(
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     );
+    // Every label measured at its final value, before anything is drawn: the
+    // flower gives way when the widest names would not fit beside it.
+    final maxLen = petalLengthForLabels(fullLen, size.width, [
+      for (final e in entries) _measure(textPainter, e, 1, fullLen),
+    ]);
+    final reach = petalLabelReach([
+      for (final e in entries) _measure(textPainter, e, 1, maxLen),
+    ]);
+    const minLen = 0.30;
+    final baseWidth = petalBaseWidth(maxLen, n);
 
     // Petals is the default chart style — the one thing almost everyone
     // actually sees — so it earns more than the other two: a warm ambient
@@ -1037,45 +1087,7 @@ class _MetricPetalsPainter extends CustomPainter {
       // Name and value stack as one block rather than sitting side by
       // side along the petal's own direction — a sideways-pointing petal
       // would otherwise print its two labels right into each other.
-      // Font size scales with the flower itself (maxLen was tuned against
-      // a ~220px box, where it comes out to ~81) — a box squeezed by a
-      // large system font setting or a short screen shrinks the labels
-      // right along with the petals, instead of holding a fixed pixel
-      // size that no longer leaves room for itself.
-      final labelScale = (maxLen / 81).clamp(0.55, 1.25);
-      // The name is muted, not bold white (2026-09-27) — matching the
-      // Rings view's own already-established split (MetricRingsView: value
-      // white/w600, label muted/regular): the number is the point of each
-      // petal, the name is just there to say which one, and both being
-      // bold white made them compete instead.
-      textPainter.text = TextSpan(
-        children: [
-          TextSpan(
-            text: '${info?.name ?? entry.key}\n',
-            style: TextStyle(
-              fontSize: 9.5 * labelScale,
-              color: colors.textMuted,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          TextSpan(
-            text: (entry.value * reveals[i]).toStringAsFixed(0),
-            style: TextStyle(
-              fontSize: 10.5 * labelScale,
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      );
-      textPainter.layout();
-      // How far the label's own (centered) bounding box reaches back
-      // toward the petal, given the label's size and the petal's own
-      // angle — a wide, mostly-horizontal label (e.g. "Evenness") needs
-      // more clearance than a narrow, mostly-vertical one.
-      final reach =
-          (textPainter.width / 2) * a.dx.abs() +
-          (textPainter.height / 2) * a.dy.abs();
+      _measure(textPainter, entry, reveals[i], maxLen);
       // Anchored to where this petal would reach at 100, not its actual
       // tip — every label sits on the same outer ring regardless of
       // value, so the empty space between a short petal and its label
@@ -1092,7 +1104,7 @@ class _MetricPetalsPainter extends CustomPainter {
         0.0,
         math.min(size.width, size.height) / 2 - 2,
       );
-      final labelRadius = (maxLen + reach + 6).clamp(0.0, maxRadius);
+      final labelRadius = (maxLen + reach[i] + 6).clamp(0.0, maxRadius);
       final labelPos = center + a * labelRadius;
       textPainter.paint(
         canvas,

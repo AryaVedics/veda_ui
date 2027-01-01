@@ -21,6 +21,47 @@ import 'metric_views.dart' show MetricStyle, petalBaseWidth, ringRowSizes;
 /// Every petal chart, filled or empty, uses this rule (see UI_RULES.md).
 double petalOffsetDegrees(int count) => count.isEven ? 180 / count : 0;
 
+/// How far each petal's label needs to stand off its petal, from the labels'
+/// sizes. Petals opposite each other across the middle share the larger of
+/// the two, so a long name ("Evenness") sits no further out than the short
+/// one facing it ("Pores") and the flower stays balanced.
+List<double> petalLabelReach(List<Size> labels) {
+  final n = labels.length;
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        final angle = petalAngle(i, n);
+        final other = labels[(n.isEven ? n - 1 - i : n - i) % n];
+        return math.max(labels[i].width, other.width) /
+                2 *
+                math.cos(angle).abs() +
+            math.max(labels[i].height, other.height) /
+                2 *
+                math.sin(angle).abs();
+      }(),
+  ];
+}
+
+/// The direction petal [i] of [n] points, in radians.
+double petalAngle(int i, int n) =>
+    (-90 + petalOffsetDegrees(n) + i * 360 / n) * math.pi / 180;
+
+/// The longest petal that still leaves every label inside a box [width] wide,
+/// starting from [maxLen]. Never less than half of it: in a box that narrow
+/// the labels crowd the flower rather than the flower vanishing.
+double petalLengthForLabels(double maxLen, double width, List<Size> labels) {
+  final n = labels.length;
+  final reach = petalLabelReach(labels);
+  var len = maxLen;
+  for (var i = 0; i < n; i++) {
+    final across = math.cos(petalAngle(i, n)).abs();
+    if (across < 0.01) continue;
+    final room = (width / 2 - 6 - labels[i].width / 2) / across - reach[i] - 6;
+    len = math.min(len, room);
+  }
+  return math.max(len, maxLen / 2);
+}
+
 double ghostFraction(int i) =>
     (0.45 + 0.35 * math.sin(i * 2.1 + 0.6)).clamp(0.25, 0.95);
 
@@ -595,6 +636,14 @@ class _PlaceholderPetalsPainter extends CustomPainter {
       textAlign: TextAlign.center,
     );
 
+    final reach = petalLabelReach([
+      for (final m in infos)
+        (textPainter
+              ..text = TextSpan(text: m.name, style: TextStyle(fontSize: 9.5))
+              ..layout())
+            .size,
+    ]);
+
     for (var i = 0; i < n; i++) {
       final m = infos[i];
       final angle = (-90 + petalOffsetDegrees(n) + i * 360 / n) * math.pi / 180;
@@ -667,13 +716,7 @@ class _PlaceholderPetalsPainter extends CustomPainter {
         style: TextStyle(fontSize: 9.5, color: colors.textMuted),
       );
       textPainter.layout();
-      // Same tip-relative, size-aware clearance as the real petal
-      // painter — see its comment for why a fixed fraction of maxLen
-      // isn't enough for a wide, near-horizontal label.
-      final reach =
-          (textPainter.width / 2) * a.dx.abs() +
-          (textPainter.height / 2) * a.dy.abs();
-      final labelPos = tip + a * (reach + 6);
+      final labelPos = tip + a * (reach[i] + 6);
       textPainter.paint(
         canvas,
         labelPos - Offset(textPainter.width / 2, textPainter.height / 2),

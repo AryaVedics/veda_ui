@@ -2702,3 +2702,54 @@ String learnFirstSentence(LearnEntry e) {
   final m = RegExp(r'^(.+?[.!?])(\s|$)', dotAll: true).firstMatch(e.body);
   return (m?.group(1) ?? e.body).replaceAll(RegExp(r'\s+'), ' ');
 }
+
+/// Notes whose first sentence leaves out what it is about, because the title
+/// says it: "A thin, watery liquid used after cleansing." is the Toner note.
+/// Add a new note here when its first sentence makes no sense on its own.
+const Set<String> kLearnTitleFirst = {
+  'prod-cleanser',
+  'prod-toner',
+  'prod-serum',
+  'prod-essence',
+  'prod-moisturiser',
+  'prod-sunscreen',
+  'prod-exfoliant',
+  'prod-mask',
+  'prod-aha-bha',
+  'prod-toner-essence',
+  'prod-texture-names',
+  'label-noncomedogenic',
+  'label-hypoallergenic',
+  'label-derm-tested',
+  'label-clean-natural',
+  'skin-melanin',
+  'skin-collagen',
+  'cook-blanch',
+  'cook-temper',
+  'cook-bhuna',
+  'cook-reduce',
+  'spice-garam-masala',
+  'spice-hing',
+  'spice-ghee',
+  'spice-tamarind',
+  'spice-turmeric-food',
+  'spice-cumin-coriander',
+  'spice-mustard-seeds',
+  'spice-paneer',
+  'staple-dal',
+  'staple-atta',
+  'gut-gas',
+  'hair-what-it-is',
+  'skin-barrier',
+  'gut-regular',
+  'allergy-serious',
+};
+
+/// The text of the "Did you know?" card: a note's first sentence, led by its
+/// title where the sentence needs it ("Toner: a thin, watery liquid ...").
+String learnDidYouKnow(LearnEntry e) {
+  final s = learnFirstSentence(e);
+  if (!kLearnTitleFirst.contains(e.id)) return 'Did you know? $s';
+  final name = e.title.split(':').first;
+  return 'Did you know? $name: ${s[0].toLowerCase()}${s.substring(1)}';
+}
