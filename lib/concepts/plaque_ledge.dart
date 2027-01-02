@@ -1,5 +1,5 @@
-// The ledge built into the foot of a centrepiece on Today: the app's own earth
-// or stone edged in gold, with two plaques set into it, the timer and the day's
+// The ledge built into the foot of a centrepiece on Today: the picture's own
+// ground carried on, under a FootFade and in the picture's frame, with two plaques set into it, the timer and the day's
 // note, and a line under them saying when a day was last noted. It is part of
 // the picture, not a pair of buttons under it. Each app gives it its own
 // colours; Smile, Mind and Eyes share it.
@@ -11,7 +11,7 @@ import 'model.dart';
 import 'screens.dart';
 
 /// How tall the ledge is, and how far it laps up over the picture's foot.
-const kPlaqueLedgeHeight = 104.0;
+const kPlaqueLedgeHeight = 88.0;
 
 /// The left plaque, when it is not the app's timer.
 class PlaqueAction {
@@ -73,7 +73,6 @@ class PlaqueLedge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final today = store.data.days[dayKey(now)];
     final first = this.first;
     final timer = first == null ? app.timer! : null;
@@ -87,9 +86,8 @@ class PlaqueLedge extends StatelessWidget {
           colors: look.bank,
         ),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-        border: Border.all(color: colors.accent.withValues(alpha: 0.7)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
       child: Material(
         type: MaterialType.transparency,
         child: Column(

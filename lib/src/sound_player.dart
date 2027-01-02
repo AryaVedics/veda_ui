@@ -274,6 +274,17 @@ abstract class SoundPlayer<T extends Object> extends ChangeNotifier
     await choose(all[i]);
   }
 
+  /// The one before in the list.
+  Future<void> previous() async {
+    final all = tracks;
+    var i = all.indexOf(current);
+    for (var n = 0; n < all.length; n++) {
+      i = (i - 1) % all.length;
+      if (!choiceOnly(all[i])) break;
+    }
+    await choose(all[i]);
+  }
+
   /// Plays [s] now. Choosing a sound plays it, even if it was paused.
   Future<void> choose(T s) async {
     current = s;
